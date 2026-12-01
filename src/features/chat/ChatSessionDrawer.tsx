@@ -1,10 +1,11 @@
 import React from "react";
-import { Plus, Trash2, X, MessageSquare, History } from "lucide-react";
+import { Plus, Trash2, X, MessageSquare, History, Loader2 } from "lucide-react";
 import type { ChatSessionItem } from "../../types/ai";
 
 export interface ChatSessionDrawerProps {
   sessions: ChatSessionItem[];
   currentSessionId: string | null;
+  generatingSessionId?: string | null;
   onSelectSession: (id: string) => void;
   onCreateSession: () => void;
   onDeleteSession: (id: string) => void;
@@ -14,6 +15,7 @@ export interface ChatSessionDrawerProps {
 export const ChatSessionDrawer: React.FC<ChatSessionDrawerProps> = ({
   sessions,
   currentSessionId,
+  generatingSessionId = null,
   onSelectSession,
   onCreateSession,
   onDeleteSession,
@@ -57,6 +59,9 @@ export const ChatSessionDrawer: React.FC<ChatSessionDrawerProps> = ({
         ) : (
           sessions.map((session) => {
             const isActive = session.id === currentSessionId;
+            const isSessionGenerating = Boolean(
+              generatingSessionId && session.id === generatingSessionId
+            );
             const dateStr = new Date(session.updatedAt || session.createdAt).toLocaleDateString(
               undefined,
               { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }
@@ -72,15 +77,33 @@ export const ChatSessionDrawer: React.FC<ChatSessionDrawerProps> = ({
                 className={`group flex items-center justify-between p-2 rounded border transition cursor-pointer ${
                   isActive
                     ? "bg-cyan-900/40 border-cyan-400 text-cyan-100 shadow-[0_0_8px_rgba(0,229,255,0.25)]"
+                    : isSessionGenerating
+                    ? "bg-amber-950/30 border-amber-400/60 text-amber-100 hover:bg-amber-950/50 hover:border-amber-300 shadow-[0_0_8px_rgba(245,158,11,0.2)]"
                     : "bg-black/40 border-cyan-500/20 text-cyan-400/80 hover:bg-cyan-950/30 hover:border-cyan-400/50 hover:text-cyan-200"
                 }`}
               >
                 <div className="flex items-center gap-2 min-w-0 flex-1">
-                  <MessageSquare className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  {isSessionGenerating ? (
+                    <Loader2 className="w-3.5 h-3.5 text-amber-400 shrink-0 animate-spin" />
+                  ) : (
+                    <MessageSquare className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  )}
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-semibold truncate leading-tight font-tech">
-                      {session.title || "Untitled Session"}
-                    </p>
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <p className="text-xs font-semibold truncate leading-tight font-tech">
+                        {session.title || "Untitled Session"}
+                      </p>
+                      {isSessionGenerating && (
+                        <span
+                          data-testid={`session-generating-indicator-${session.id}`}
+                          aria-label="Agent is responding"
+                          className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded bg-amber-500/20 border border-amber-400/50 text-[8.5px] font-tech font-bold uppercase tracking-wider text-amber-300 shrink-0 animate-pulse"
+                        >
+                          <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+                          RESPONDING
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[10px] text-cyan-500/60 truncate mt-0.5">
                       {session.provider}:{session.model} · {dateStr}
                     </p>

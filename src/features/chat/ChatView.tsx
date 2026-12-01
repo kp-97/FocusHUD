@@ -35,8 +35,13 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
   const [queuedMessages, setQueuedMessages] = useState<string[]>([]);
   const [streamMode, setStreamMode] = useState<boolean>(true);
   const [isGenerating, setIsGenerating] = useState<boolean>(false);
+  const [generatingSessionId, setGeneratingSessionId] = useState<string | null>(() => {
+    const activeTurn = chatCoordinator.getActiveTurn();
+    return activeTurn?.isGenerating ? activeTurn.sessionId : null;
+  });
   const isGeneratingRef = useRef<boolean>(false);
   isGeneratingRef.current = isGenerating;
+  const lastActiveTurnSessionIdRef = useRef<string | null>(generatingSessionId);
   const [isDrawerOpen, setIsDrawerOpen] = useState<boolean>(false);
   const [isCompacting, setIsCompacting] = useState<boolean>(false);
   const [compactSuccess, setCompactSuccess] = useState<boolean>(false);
@@ -63,13 +68,48 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
   const scrollToLatestUserMessage = useCallback(() => {
     if (latestUserMsgRef.current) {
       latestUserMsgRef.current.scrollIntoView({ behavior: "smooth", block: "start" });
-    } else if (messagesContainerRef.current) {
+    } else if (typeof messagesContainerRef.current?.scrollTo === "function") {
       messagesContainerRef.current.scrollTo({
         top: messagesContainerRef.current.scrollHeight,
         behavior: "smooth",
       });
     }
   }, []);
+
+  const mergeActiveTurnMessage = useCallback(
+    (msgs: ChatMessageType[], sessionId: string): ChatMessageType[] => {
+      const activeTurn = chatCoordinator.getActiveTurn(sessionId);
+      if (!activeTurn || !activeTurn.isGenerating) {
+        return msgs;
+      }
+
+      const exists = msgs.some((m) => m.id === activeTurn.assistantId);
+      if (exists) {
+        return msgs.map((m) =>
+          m.id === activeTurn.assistantId
+            ? {
+                ...m,
+                content: activeTurn.accumulatedContent,
+                toolCalls: activeTurn.toolCalls.length > 0 ? activeTurn.toolCalls : m.toolCalls,
+              }
+            : m
+        );
+      }
+
+      return [
+        ...msgs,
+        {
+          id: activeTurn.assistantId,
+          sessionId: activeTurn.sessionId,
+          role: "assistant",
+          content: activeTurn.accumulatedContent,
+          toolCalls: activeTurn.toolCalls.length > 0 ? activeTurn.toolCalls : undefined,
+          createdAt: activeTurn.startTime || Date.now(),
+        },
+      ];
+    },
+    []
+  );
 
   // Initialize or load sessions
   const loadInitialData = useCallback(async () => {
@@ -78,6 +118,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
       setSessions(existingSessions);
 
       const activeTurn = chatCoordinator.getActiveTurn();
+      setGeneratingSessionId(activeTurn?.isGenerating ? activeTurn.sessionId : null);
       const savedSessionId = localStorage.getItem(LAST_SESSION_STORAGE_KEY);
 
       let targetSessionId: string | null = null;
@@ -91,8 +132,15 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
 
       if (targetSessionId) {
         setCurrentSessionId(targetSessionId);
+        currentSessionIdRef.current = targetSessionId;
+        const turnForTarget = chatCoordinator.getActiveTurn(targetSessionId);
+        setIsGenerating(Boolean(turnForTarget?.isGenerating));
         const msgs = await fetchChatMessages(targetSessionId);
-        setMessages(msgs);
+        if (currentSessionIdRef.current === targetSessionId) {
+          const latestTurn = chatCoordinator.getActiveTurn(targetSessionId);
+          setIsGenerating(Boolean(latestTurn?.isGenerating));
+          setMessages(mergeActiveTurnMessage(msgs, targetSessionId));
+        }
       } else {
         await handleCreateSession();
       }
@@ -107,7 +155,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
         },
       ]);
     }
-  }, []);
+  }, [mergeActiveTurnMessage]);
 
   useEffect(() => {
     loadInitialData();
@@ -130,12 +178,24 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
   // Handle switching sessions
   const handleSelectSession = async (sessionId: string) => {
     setCurrentSessionId(sessionId);
+    currentSessionIdRef.current = sessionId;
+
+    const immediateTurn = chatCoordinator.getActiveTurn(sessionId);
+    setIsGenerating(Boolean(immediateTurn?.isGenerating));
+
     try {
       localStorage.setItem(LAST_SESSION_STORAGE_KEY, sessionId);
       const msgs = await fetchChatMessages(sessionId);
-      setMessages(msgs);
+      if (currentSessionIdRef.current !== sessionId) return;
+
+      const latestTurn = chatCoordinator.getActiveTurn(sessionId);
+      setIsGenerating(Boolean(latestTurn?.isGenerating));
+      setMessages(mergeActiveTurnMessage(msgs, sessionId));
     } catch {
-      setMessages([]);
+      if (currentSessionIdRef.current !== sessionId) return;
+      const latestTurn = chatCoordinator.getActiveTurn(sessionId);
+      setIsGenerating(Boolean(latestTurn?.isGenerating));
+      setMessages(mergeActiveTurnMessage([], sessionId));
     }
   };
 
@@ -153,6 +213,8 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
     await persistChatSession(newSession);
     setSessions((prev) => [newSession, ...prev]);
     setCurrentSessionId(newSession.id);
+    currentSessionIdRef.current = newSession.id;
+    setIsGenerating(false);
     localStorage.setItem(LAST_SESSION_STORAGE_KEY, newSession.id);
     setMessages([
       {
@@ -167,6 +229,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
 
   // Delete a session
   const handleDeleteSession = async (sessionId: string) => {
+    if (chatCoordinator.getActiveTurn(sessionId)?.isGenerating) {
+      await chatCoordinator.stopTurn();
+    }
     await removeChatSession(sessionId);
     const updated = sessions.filter((s) => s.id !== sessionId);
     setSessions(updated);
@@ -251,11 +316,18 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
     let renderRaf: number | null = null;
 
     const unsubscribe = chatCoordinator.subscribe((turn) => {
+      const prevTurnSessionId = lastActiveTurnSessionIdRef.current;
+      const nextGeneratingSessionId = turn && turn.isGenerating ? turn.sessionId : null;
+      lastActiveTurnSessionIdRef.current = nextGeneratingSessionId;
+      setGeneratingSessionId(nextGeneratingSessionId);
+
       if (!turn || turn.sessionId !== currentSessionIdRef.current) {
         setIsGenerating(false);
-        if (!turn && currentSessionIdRef.current) {
-          fetchChatMessages(currentSessionIdRef.current)
+        if (!turn && prevTurnSessionId && prevTurnSessionId === currentSessionIdRef.current) {
+          const finishedSessionId = currentSessionIdRef.current;
+          fetchChatMessages(finishedSessionId)
             .then((msgs) => {
+              if (currentSessionIdRef.current !== finishedSessionId) return;
               setMessages(msgs);
               setTimeout(() => {
                 scrollToStartOfResponseRef.current();
@@ -284,6 +356,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
       if (renderRaf) return;
       renderRaf = requestAnimationFrame(() => {
         renderRaf = null;
+        if (currentSessionIdRef.current !== turn.sessionId) return;
         setMessages((prev) => {
           const exists = prev.some((m) => m.id === turn.assistantId);
           if (!exists) {
@@ -295,7 +368,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
                 role: "assistant",
                 content: turn.accumulatedContent,
                 toolCalls: turn.toolCalls.length > 0 ? turn.toolCalls : undefined,
-                createdAt: Date.now(),
+                createdAt: turn.startTime || Date.now(),
               },
             ];
           }
@@ -368,6 +441,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
         <ChatSessionDrawer
           sessions={sessions}
           currentSessionId={currentSessionId}
+          generatingSessionId={generatingSessionId}
           onSelectSession={handleSelectSession}
           onCreateSession={handleCreateSession}
           onDeleteSession={handleDeleteSession}
@@ -390,6 +464,9 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
         compactSuccess={compactSuccess}
         canCompact={messages.length > 2}
         isGenerating={isGenerating}
+        hasBackgroundGenerating={Boolean(
+          generatingSessionId && generatingSessionId !== currentSessionId
+        )}
       />
 
       {/* Active Compaction HUD Status Banner */}

@@ -13,6 +13,7 @@ export interface ChatHeaderProps {
   compactSuccess: boolean;
   canCompact: boolean;
   isGenerating: boolean;
+  hasBackgroundGenerating?: boolean;
 }
 
 export const ChatHeader: React.FC<ChatHeaderProps> = ({
@@ -27,6 +28,7 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
   compactSuccess,
   canCompact,
   isGenerating,
+  hasBackgroundGenerating = false,
 }) => {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -93,11 +95,26 @@ export const ChatHeader: React.FC<ChatHeaderProps> = ({
         {/* History/Sessions Drawer Button */}
         <button
           onClick={onOpenDrawer}
-          title="Chat Sessions History"
+          title={
+            hasBackgroundGenerating
+              ? "Chat Sessions History (Agent responding in another chat)"
+              : "Chat Sessions History"
+          }
           aria-label="Chat Sessions History"
-          className="flex items-center gap-1 px-2 py-0.5 rounded border border-cyan-500/30 hover:border-cyan-400 bg-black/40 hover:bg-cyan-950/40 text-cyan-300 hover:text-cyan-100 transition cursor-pointer"
+          className={`relative flex items-center gap-1 px-2 py-0.5 rounded border transition cursor-pointer ${
+            hasBackgroundGenerating
+              ? "border-amber-400/70 bg-amber-950/40 hover:bg-amber-900/40 text-amber-200 shadow-[0_0_8px_rgba(245,158,11,0.25)]"
+              : "border-cyan-500/30 hover:border-cyan-400 bg-black/40 hover:bg-cyan-950/40 text-cyan-300 hover:text-cyan-100"
+          }`}
         >
-          <History className="w-3 h-3 text-cyan-400" />
+          {hasBackgroundGenerating ? (
+            <Loader2
+              data-testid="background-generating-indicator"
+              className="w-3 h-3 text-amber-400 animate-spin"
+            />
+          ) : (
+            <History className="w-3 h-3 text-cyan-400" />
+          )}
           {!isCompact && <span>LOGS</span>}
         </button>
 
