@@ -1,4 +1,4 @@
-import { CalendarEvent } from "../../../types/hud";
+import { CalendarEvent, TaskItem } from "../../../types/hud";
 
 export interface CalendarItemDisplay {
   id: string;
@@ -11,5 +11,6 @@ export interface CalendarItemDisplay {
   isTask?: boolean;
   completed?: boolean;
   originalEvent?: CalendarEvent;
+  originalTask?: TaskItem;
 }
 

@@ -5,9 +5,10 @@ import {
   getTodayString,
   broadcastNavChange,
 } from "../../stores/layoutStore";
-import type { CalendarEvent, NoteItem } from "../../types/entities";
+import type { CalendarEvent, NoteItem, TaskItem } from "../../types/entities";
 import { getCalendarHeaderTitle } from "../../utils/calendarFormatters";
 import { EventEditModal } from "./CalendarView/EventEditModal";
+import { TaskEditModal } from "./CalendarView/TaskEditModal";
 import {
   saveCalendarEvent as persistCalendarEvent,
   deleteCalendarEvent as removeCalendarEvent,
@@ -41,11 +42,12 @@ export interface CalendarViewProps {
 
 export const CalendarView: React.FC<CalendarViewProps> = ({ isCompact = false }) => {
   const [events, , setEvents] = useSyncCalendarEvents();
-  const [tasks] = useSyncTasks();
+  const [tasks, saveAndSetTasks] = useSyncTasks();
   const [notes, , setNotes] = useSyncNotes();
 
   // Modal State for Create / Edit
   const [activeModalEvent, setActiveModalEvent] = useState<Partial<CalendarEvent> | null>(null);
+  const [activeModalTask, setActiveModalTask] = useState<TaskItem | null>(null);
 
   // Dedicated calendar navigation hook (shortcuts, date navigation, auto-scroll)
   const {
@@ -57,7 +59,7 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ isCompact = false })
     handlePrev,
     handleNext,
     jumpToDay,
-  } = useCalendarNavigation({ isModalOpen: !!activeModalEvent });
+  } = useCalendarNavigation({ isModalOpen: !!activeModalEvent || !!activeModalTask });
 
   // Independent Events and Tasks toggle states
   const [showEvents, setShowEvents] = useState<boolean>(() => {
@@ -170,9 +172,44 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ isCompact = false })
     });
   };
 
-  // Click on existing event chip to edit
+  const handleSaveTask = (updatedTask: TaskItem) => {
+    const updateInTree = (list: TaskItem[]): TaskItem[] =>
+      list.map((item) => {
+        if (item.id === updatedTask.id) {
+          return { ...item, ...updatedTask, subtasks: item.subtasks };
+        }
+        if (item.subtasks && item.subtasks.length > 0) {
+          return { ...item, subtasks: updateInTree(item.subtasks) };
+        }
+        return item;
+      });
+
+    saveAndSetTasks(updateInTree(tasks));
+    setActiveModalTask(null);
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    const removeFromTree = (list: TaskItem[]): TaskItem[] =>
+      list
+        .filter((item) => item.id !== taskId)
+        .map((item) => {
+          if (item.subtasks && item.subtasks.length > 0) {
+            return { ...item, subtasks: removeFromTree(item.subtasks) };
+          }
+          return item;
+        });
+
+    saveAndSetTasks(removeFromTree(tasks));
+    setActiveModalTask(null);
+  };
+
+  // Click on existing event or task chip to edit
   const handleEventClick = (item: CalendarItemDisplay) => {
-    if (item.isTask || !item.originalEvent) return;
+    if (item.isTask && item.originalTask) {
+      setActiveModalTask(item.originalTask);
+      return;
+    }
+    if (!item.originalEvent) return;
     setActiveModalEvent(item.originalEvent);
   };
 
@@ -283,6 +320,16 @@ export const CalendarView: React.FC<CalendarViewProps> = ({ isCompact = false })
           onClose={() => setActiveModalEvent(null)}
           onCreateNote={handleCreateNoteForEvent}
           onNavigateToNote={handleNavigateToNote}
+        />
+      )}
+
+      {/* Calendar Task Edit / Delete Modal */}
+      {activeModalTask && (
+        <TaskEditModal
+          task={activeModalTask}
+          onSave={handleSaveTask}
+          onDelete={handleDeleteTask}
+          onClose={() => setActiveModalTask(null)}
         />
       )}
     </div>
