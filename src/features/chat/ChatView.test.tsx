@@ -14,7 +14,11 @@ describe("ChatView Component", () => {
     window.HTMLElement.prototype.scrollIntoView = vi.fn();
   });
 
-  afterEach(() => {
+  afterEach(async () => {
+    const { chatCoordinator } = await import("./chatCoordinator");
+    if (chatCoordinator.getActiveTurn()) {
+      await chatCoordinator.stopTurn();
+    }
     cleanup();
   });
 
@@ -268,5 +272,97 @@ describe("ChatView Component", () => {
       },
       { timeout: 2000 }
     );
+  });
+
+  it("shows generating indicator in past chats list and restores Stop button when returning to generating chat", async () => {
+    vi.spyOn(aiService, "streamChat").mockResolvedValue(undefined);
+    vi.spyOn(aiService, "abortChatStream").mockResolvedValue(undefined);
+    vi.spyOn(aiService, "persistChatMessage").mockResolvedValue(undefined);
+
+    const sessions = [
+      {
+        id: "sess_a",
+        title: "Active Research Chat",
+        provider: "ollama",
+        model: "llama3.2",
+        createdAt: Date.now() - 1000,
+        updatedAt: Date.now(),
+      },
+      {
+        id: "sess_b",
+        title: "Other Past Chat",
+        provider: "ollama",
+        model: "llama3.2",
+        createdAt: Date.now() - 2000,
+        updatedAt: Date.now() - 1000,
+      },
+    ];
+
+    vi.spyOn(aiService, "fetchChatSessions").mockResolvedValue(sessions);
+    vi.spyOn(aiService, "fetchChatMessages").mockImplementation(async (sessionId: string) => {
+      if (sessionId === "sess_a") {
+        return [
+          { id: "m_a1", sessionId: "sess_a", role: "user", content: "Start analysis", createdAt: 1 },
+        ];
+      }
+      return [
+        { id: "m_b1", sessionId: "sess_b", role: "assistant", content: "Hello from Chat B", createdAt: 1 },
+      ];
+    });
+
+    render(<ChatView />);
+
+    await waitFor(() => {
+      expect(screen.getByText("Start analysis")).toBeInTheDocument();
+    });
+
+    // Trigger generation in sess_a
+    const input = screen.getByPlaceholderText(/Ask tactical agent/i);
+    fireEvent.change(input, { target: { value: "Generate long report" } });
+    fireEvent.click(screen.getByTestId("chat-send-button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("chat-stop-button")).toBeInTheDocument();
+    });
+
+    // Open past chats drawer and verify generating indicator is shown on sess_a
+    fireEvent.click(screen.getByRole("button", { name: /Chat Sessions History/i }));
+    expect(screen.getByTestId("session-generating-indicator-sess_a")).toBeInTheDocument();
+    expect(screen.queryByTestId("session-generating-indicator-sess_b")).not.toBeInTheDocument();
+
+    // Switch to sess_b while sess_a is still generating
+    fireEvent.click(screen.getByText("Other Past Chat"));
+
+    await waitFor(() => {
+      expect(screen.getByText("Hello from Chat B")).toBeInTheDocument();
+    });
+
+    // Stop button should not show in idle sess_b, while header shows background indicator
+    expect(screen.queryByTestId("chat-stop-button")).not.toBeInTheDocument();
+    expect(screen.getByTestId("background-generating-indicator")).toBeInTheDocument();
+
+    // Open drawer again: sess_a should still display the responding indicator
+    fireEvent.click(screen.getByRole("button", { name: /Chat Sessions History/i }));
+    expect(screen.getByTestId("session-generating-indicator-sess_a")).toBeInTheDocument();
+
+    // Return to sess_a without any new chunks arriving
+    fireEvent.click(screen.getByText("Active Research Chat"));
+
+    // Stop button and in-progress assistant message should be restored immediately
+    await waitFor(() => {
+      expect(screen.getByTestId("chat-stop-button")).toBeInTheDocument();
+      expect(screen.getByText(/Generating response/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByTestId("background-generating-indicator")).not.toBeInTheDocument();
+
+    // Clicking Stop after returning aborts generation and clears the drawer indicator
+    fireEvent.click(screen.getByTestId("chat-stop-button"));
+
+    await waitFor(() => {
+      expect(screen.queryByTestId("chat-stop-button")).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Chat Sessions History/i }));
+    expect(screen.queryByTestId("session-generating-indicator-sess_a")).not.toBeInTheDocument();
   });
 });
