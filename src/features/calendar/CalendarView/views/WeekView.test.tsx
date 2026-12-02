@@ -52,5 +52,61 @@ describe("WeekView Component", () => {
     fireEvent.click(screen.getByTestId("event-item-ev1"));
     expect(onEventClick).toHaveBeenCalledWith(dummyItems[0]);
   });
+
+  it("stacks overlapping events side-by-side within a week column and keeps each clickable (Issue #140)", () => {
+    const scrollRef = React.createRef<HTMLDivElement>();
+    const onSelectDay = vi.fn();
+    const onSlotClick = vi.fn();
+    const onEventClick = vi.fn();
+
+    const overlappingItems: CalendarItemDisplay[] = [
+      {
+        id: "w-ev1",
+        title: "Event A",
+        date: "2026-11-01",
+        startTime: "10:00",
+        endTime: "11:00",
+        color: "#00e5ff",
+        isTask: false,
+      },
+      {
+        id: "w-ev2",
+        title: "Event B",
+        date: "2026-11-01",
+        startTime: "10:00",
+        endTime: "11:00",
+        color: "#ff9100",
+        isTask: true,
+      },
+    ];
+
+    render(
+      <WeekView
+        date={dummyDate}
+        items={overlappingItems}
+        hourHeight={52}
+        scrollRef={scrollRef}
+        timeIndicatorTop={200}
+        todayISO="2026-11-01"
+        onSelectDay={onSelectDay}
+        onSlotClick={onSlotClick}
+        onEventClick={onEventClick}
+      />
+    );
+
+    const elA = screen.getByTestId("event-item-w-ev1");
+    const elB = screen.getByTestId("event-item-w-ev2");
+
+    expect(elA.style.left).toBe("calc(0% + 1px)");
+    expect(elA.style.width).toBe("calc(50% - 2px)");
+    expect(elB.style.left).toBe("calc(50% + 1px)");
+    expect(elB.style.width).toBe("calc(50% - 2px)");
+
+    fireEvent.click(elA);
+    expect(onEventClick).toHaveBeenCalledWith(overlappingItems[0]);
+
+    fireEvent.click(elB);
+    expect(onEventClick).toHaveBeenCalledWith(overlappingItems[1]);
+  });
 });
 
