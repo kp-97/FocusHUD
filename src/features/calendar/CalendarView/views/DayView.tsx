@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CalendarItemDisplay } from "../types";
 import { HOURS, HOUR_HEIGHT } from "../constants";
+import { computeOverlapLayout } from "../overlapLayout";
 import {
   DAYS_OF_WEEK_SHORT,
   formatDateISO,
@@ -126,46 +127,54 @@ export const DayView: React.FC<DayViewProps> = ({
           })}
 
           {/* Rendered Event Chips positioned precisely by start and end minute */}
-          <div className="absolute left-16 right-0 top-0 bottom-0 pointer-events-none z-10 p-1">
-            {dayItems.map((item) => {
-              const { top, height } = calculateEventPosition(
-                item.startTime,
-                item.endTime,
-                hourHeight
-              );
+          <div className="absolute left-16 right-5 top-0 bottom-0 pointer-events-none z-10">
+            <div className="relative w-full h-full">
+              {computeOverlapLayout(dayItems).map(({ item, layout }) => {
+                const { top, height } = calculateEventPosition(
+                  item.startTime,
+                  item.endTime,
+                  hourHeight
+                );
+                const timeRange = item.startTime
+                  ? `${formatTime12(item.startTime)}${item.endTime ? ` – ${formatTime12(item.endTime)}` : ""}`
+                  : "";
 
-              return (
-                <div
-                  key={item.id}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onEventClick(item);
-                  }}
-                  data-testid={`event-item-${item.id}`}
-                  style={{
-                    top: `${top}px`,
-                    height: `${height}px`,
-                    borderLeftColor: item.color || "#00e5ff",
-                  }}
-                  className="absolute left-1 right-6 pointer-events-auto px-2 py-1 rounded bg-[#071322]/95 border-l-2 text-xs font-tech text-cyan-100 flex flex-col justify-start gap-0.5 shadow-[0_0_8px_rgba(0,229,255,0.15)] hover:bg-cyan-900/50 hover:shadow-[0_0_12px_rgba(0,229,255,0.3)] transition overflow-hidden cursor-pointer"
-                >
-                  <div className="flex items-center justify-between gap-1">
-                    <span className="truncate font-medium">{item.title}</span>
-                    {item.startTime && (
-                      <span className="text-[10px] font-mono text-cyan-400/80 shrink-0">
-                        {formatTime12(item.startTime)}
-                        {item.endTime ? ` – ${formatTime12(item.endTime)}` : ""}
+                return (
+                  <div
+                    key={item.id}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onEventClick(item);
+                    }}
+                    title={timeRange ? `${item.title} (${timeRange})` : item.title}
+                    data-testid={`event-item-${item.id}`}
+                    style={{
+                      top: `${top}px`,
+                      height: `${height}px`,
+                      left: `calc(${layout.leftPct}% + 2px)`,
+                      width: `calc(${layout.widthPct}% - 4px)`,
+                      zIndex: layout.zIndex,
+                      borderLeftColor: item.color || "#00e5ff",
+                    }}
+                    className="absolute pointer-events-auto px-2 py-1 rounded bg-[#071322]/95 border-l-2 ring-1 ring-[#03070d] text-xs font-tech text-cyan-100 flex flex-col justify-start gap-0.5 shadow-[0_0_8px_rgba(0,229,255,0.15)] hover:bg-cyan-900/50 hover:shadow-[0_0_12px_rgba(0,229,255,0.3)] hover:z-30 transition overflow-hidden cursor-pointer"
+                  >
+                    <div className="flex items-center justify-between gap-1 min-w-0">
+                      <span className="truncate font-medium">{item.title}</span>
+                      {timeRange && (
+                        <span className="text-[10px] font-mono text-cyan-400/80 shrink-0">
+                          {timeRange}
+                        </span>
+                      )}
+                    </div>
+                    {item.location && height >= 36 && (
+                      <span className="text-[10px] font-tech text-cyan-500/70 truncate">
+                        {item.location}
                       </span>
                     )}
                   </div>
-                  {item.location && height >= 36 && (
-                    <span className="text-[10px] font-tech text-cyan-500/70 truncate">
-                      {item.location}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
+                );
+              })}
+            </div>
           </div>
         </div>
       </div>

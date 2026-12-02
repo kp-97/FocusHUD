@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { CalendarItemDisplay } from "../types";
 import { HOURS, HOUR_HEIGHT } from "../constants";
+import { computeOverlapLayout } from "../overlapLayout";
 import {
   DAYS_OF_WEEK_SHORT,
   formatDateISO,
@@ -180,38 +181,48 @@ export const FourDaysView: React.FC<FourDaysViewProps> = ({
                     />
                   )}
 
-                  {dayEvents.map((item) => {
-                    const { top, height } = calculateEventPosition(
-                      item.startTime,
-                      item.endTime,
-                      hourHeight
-                    );
+                  <div className="absolute inset-y-0 left-0.5 right-3 pointer-events-none">
+                    <div className="relative w-full h-full">
+                      {computeOverlapLayout(dayEvents).map(({ item, layout }) => {
+                        const { top, height } = calculateEventPosition(
+                          item.startTime,
+                          item.endTime,
+                          hourHeight
+                        );
+                        const timeRange = item.startTime
+                          ? `${formatTime12(item.startTime)}${item.endTime ? ` – ${formatTime12(item.endTime)}` : ""}`
+                          : "";
 
-                    return (
-                      <div
-                        key={item.id}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onEventClick(item);
-                        }}
-                        data-testid={`event-item-${item.id}`}
-                        style={{
-                          top: `${top}px`,
-                          height: `${height}px`,
-                          borderLeftColor: item.color || "#00e5ff",
-                        }}
-                        className="absolute left-0.5 right-5 pointer-events-auto px-1.5 py-0.5 rounded bg-[#071322]/95 border-l-2 text-xs font-tech text-cyan-100 flex flex-col justify-start shadow-[0_0_6px_rgba(0,229,255,0.15)] hover:bg-cyan-900/50 hover:shadow-[0_0_10px_rgba(0,229,255,0.3)] transition overflow-hidden cursor-pointer"
-                      >
-                        <span className="truncate font-medium">{item.title}</span>
-                        {item.startTime && height >= 28 && (
-                          <span className="text-[10px] font-mono text-cyan-400/80 truncate">
-                            {formatTime12(item.startTime)}
-                            {item.endTime ? ` – ${formatTime12(item.endTime)}` : ""}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
+                        return (
+                          <div
+                            key={item.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onEventClick(item);
+                            }}
+                            title={timeRange ? `${item.title} (${timeRange})` : item.title}
+                            data-testid={`event-item-${item.id}`}
+                            style={{
+                              top: `${top}px`,
+                              height: `${height}px`,
+                              left: `calc(${layout.leftPct}% + 1px)`,
+                              width: `calc(${layout.widthPct}% - 2px)`,
+                              zIndex: layout.zIndex,
+                              borderLeftColor: item.color || "#00e5ff",
+                            }}
+                            className="absolute pointer-events-auto px-1.5 py-0.5 rounded bg-[#071322]/95 border-l-2 ring-1 ring-[#03070d] text-xs font-tech text-cyan-100 flex flex-col justify-start shadow-[0_0_6px_rgba(0,229,255,0.15)] hover:bg-cyan-900/50 hover:shadow-[0_0_10px_rgba(0,229,255,0.3)] hover:z-30 transition overflow-hidden cursor-pointer"
+                          >
+                            <span className="truncate font-medium">{item.title}</span>
+                            {item.startTime && height >= 28 && (
+                              <span className="text-[10px] font-mono text-cyan-400/80 truncate">
+                                {timeRange}
+                              </span>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
               );
             })}
