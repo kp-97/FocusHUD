@@ -55,6 +55,7 @@ export function useCalendarDisplayItems(
           color: t.completed ? "#00e676" : "#ff9100",
           isTask: true,
           completed: t.completed,
+          originalTask: t,
         });
       });
     }

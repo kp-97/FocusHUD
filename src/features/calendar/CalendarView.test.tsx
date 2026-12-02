@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
 import { CalendarView } from "./CalendarView";
 import * as dbService from "../../services/dbService";
+import * as layoutStore from "../../stores/layoutStore";
 
 describe("CalendarView Component", () => {
   beforeEach(() => {
@@ -346,5 +347,97 @@ describe("CalendarView Component", () => {
       expect(screen.getByText("Engineering Architecture Review")).toBeDefined();
       expect(screen.getByText("Release 0.2.0 Checklist")).toBeDefined();
     });
+  });
+
+  it("opens TaskEditModal when clicking a calendar task and allows editing it (Issue #139)", () => {
+    const today = layoutStore.getTodayString();
+    layoutStore.saveTasks([
+      {
+        id: "task-cal-1",
+        title: "Prepare Q4 Deck",
+        completed: false,
+        dueDate: today,
+        status: "todo",
+        subtasks: [],
+      },
+    ]);
+
+    render(<CalendarView />);
+
+    // Click the task chip rendered in Week view
+    const taskChip = screen.getByTestId("event-item-task-cal-1");
+    fireEvent.click(taskChip);
+
+    // TaskEditModal opens pre-filled
+    expect(screen.getByTestId("task-edit-modal")).toBeDefined();
+    const titleInput = screen.getByTestId("task-title-input") as HTMLInputElement;
+    expect(titleInput.value).toBe("Prepare Q4 Deck");
+
+    // Edit title and mark as done
+    fireEvent.change(titleInput, { target: { value: "Finalize Q4 Deck" } });
+    fireEvent.change(screen.getByTestId("task-status-select"), {
+      target: { value: "done" },
+    });
+    expect((screen.getByTestId("task-completed-checkbox") as HTMLInputElement).checked).toBe(true);
+
+    // Save
+    fireEvent.click(screen.getByTestId("task-save-btn"));
+
+    // Modal closes and updated task is reflected in calendar + store
+    expect(screen.queryByTestId("task-edit-modal")).toBeNull();
+    expect(screen.getByText("Finalize Q4 Deck")).toBeDefined();
+
+    const stored = layoutStore.loadTasks();
+    expect(stored).toHaveLength(1);
+    expect(stored[0].title).toBe("Finalize Q4 Deck");
+    expect(stored[0].completed).toBe(true);
+    expect(stored[0].status).toBe("done");
+  });
+
+  it("allows deleting top-level tasks and nested subtasks from CalendarView (Issue #139)", () => {
+    const today = layoutStore.getTodayString();
+    layoutStore.saveTasks([
+      {
+        id: "task-parent-1",
+        title: "Parent Initiative",
+        completed: false,
+        dueDate: today,
+        status: "in_progress",
+        subtasks: [
+          {
+            id: "task-sub-1",
+            title: "Nested Subtask",
+            completed: false,
+            dueDate: today,
+            parentId: "task-parent-1",
+            status: "todo",
+            subtasks: [],
+          },
+        ],
+      },
+    ]);
+
+    render(<CalendarView />);
+
+    // Click nested subtask chip and delete it
+    fireEvent.click(screen.getByTestId("event-item-task-sub-1"));
+    expect(screen.getByTestId("task-edit-modal")).toBeDefined();
+    fireEvent.click(screen.getByTestId("task-delete-btn"));
+
+    expect(screen.queryByTestId("task-edit-modal")).toBeNull();
+    expect(screen.queryByTestId("event-item-task-sub-1")).toBeNull();
+
+    // Parent task remains intact
+    expect(screen.getByTestId("event-item-task-parent-1")).toBeDefined();
+    const afterSubDelete = layoutStore.loadTasks();
+    expect(afterSubDelete).toHaveLength(1);
+    expect(afterSubDelete[0].subtasks).toHaveLength(0);
+
+    // Now delete the parent task too
+    fireEvent.click(screen.getByTestId("event-item-task-parent-1"));
+    fireEvent.click(screen.getByTestId("task-delete-btn"));
+
+    expect(screen.queryByTestId("event-item-task-parent-1")).toBeNull();
+    expect(layoutStore.loadTasks()).toHaveLength(0);
   });
 });
