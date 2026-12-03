@@ -1,4 +1,6 @@
 import type {
+  AgentStep,
+  AgentStepKind,
   ChatMessageItem,
   ChatMessageParam,
   StreamChunkPayload,
@@ -13,13 +15,23 @@ import {
   abortChatStream,
 } from "../../services/aiService";
 import { handleToolExecution, formatToolFallbackResponse } from "./chatToolUtils";
-import { buildNextIterationMessages, shouldContinueAgentLoop } from "./agentLoop";
+import {
+  MAX_AGENT_DEPTH,
+  buildNextIterationMessages,
+  shouldContinueAgentLoop,
+} from "./agentLoop";
+import {
+  formatLoopPhaseDescription,
+  formatToolResultDetail,
+  formatToolStepDescription,
+} from "./agentStepFormatter";
 
 export interface ActiveTurnState {
   sessionId: string;
   assistantId: string;
   accumulatedContent: string;
   toolCalls: ToolCallItem[];
+  agentSteps: AgentStep[];
   isGenerating: boolean;
   iteration: number;
   baseHistory: ChatMessageParam[];
@@ -34,6 +46,8 @@ class ChatCoordinator {
   private activeToolPromises: Array<
     Promise<{ id: string; name: string; arguments: string; result: string }>
   > = [];
+  private stepStartTimes = new Map<string, number>();
+  private stepCounter = 0;
   private isInitialized = false;
   private isAborted = false;
 
@@ -63,8 +77,75 @@ class ChatCoordinator {
   private notifySubscribers(): void {
     for (const sub of this.subscribers) {
       try {
-        sub(this.activeTurn ? { ...this.activeTurn } : null);
+        sub(
+          this.activeTurn
+            ? {
+                ...this.activeTurn,
+                toolCalls: [...this.activeTurn.toolCalls],
+                agentSteps: [...this.activeTurn.agentSteps],
+              }
+            : null
+        );
       } catch {}
+    }
+  }
+
+  private addStep(
+    kind: AgentStepKind,
+    description: string,
+    iteration: number,
+    options?: {
+      status?: AgentStep["status"];
+      detail?: string;
+      toolCallId?: string;
+      durationMs?: number;
+    }
+  ): AgentStep {
+    const id = `step_${iteration}_${++this.stepCounter}`;
+    const step: AgentStep = {
+      id,
+      iteration,
+      kind,
+      description,
+      detail: options?.detail,
+      status: options?.status ?? "running",
+      durationMs: options?.durationMs,
+      toolCallId: options?.toolCallId,
+    };
+    if (step.status === "running") {
+      this.stepStartTimes.set(id, Date.now());
+    }
+    if (this.activeTurn) {
+      this.activeTurn.agentSteps = [...this.activeTurn.agentSteps, step];
+    }
+    return step;
+  }
+
+  private completeRunningSteps(
+    kinds?: AgentStepKind[],
+    status: "done" | "error" = "done",
+    detail?: string
+  ): void {
+    if (!this.activeTurn) return;
+    const now = Date.now();
+    let changed = false;
+    this.activeTurn.agentSteps = this.activeTurn.agentSteps.map((step) => {
+      if (step.status !== "running") return step;
+      if (kinds && !kinds.includes(step.kind)) return step;
+      changed = true;
+      const startedAt = this.stepStartTimes.get(step.id);
+      this.stepStartTimes.delete(step.id);
+      const durationMs =
+        startedAt !== undefined ? Math.max(1, now - startedAt) : step.durationMs;
+      return {
+        ...step,
+        status,
+        durationMs,
+        detail: detail ?? step.detail,
+      };
+    });
+    if (changed) {
+      this.notifySubscribers();
     }
   }
 
@@ -75,18 +156,22 @@ class ChatCoordinator {
   ): Promise<void> {
     this.isAborted = false;
     this.activeToolPromises = [];
+    this.stepStartTimes.clear();
+    this.stepCounter = 0;
 
     this.activeTurn = {
       sessionId,
       assistantId: initialAssistantId,
       accumulatedContent: "",
       toolCalls: [],
+      agentSteps: [],
       isGenerating: true,
       iteration: 1,
       baseHistory: history,
       startTime: Date.now(),
     };
 
+    this.addStep("thinking", formatLoopPhaseDescription("thinking", 1), 1);
     this.notifySubscribers();
 
     const settings = loadAiSettings();
@@ -97,7 +182,12 @@ class ChatCoordinator {
     try {
       await streamChat(sessionId, history, settings, toolsToOffer);
     } catch {
-      this.finalizeTurn("Error connecting to AI Provider. Please verify settings.");
+      this.completeRunningSteps(
+        undefined,
+        "error",
+        "Could not connect to AI Provider"
+      );
+      await this.finalizeTurn("Error connecting to AI Provider. Please verify settings.");
     }
   }
 
@@ -111,6 +201,11 @@ class ChatCoordinator {
       ? `${this.activeTurn.accumulatedContent}\n\n*[Stopped by operator]*`
       : "*[Generation stopped by operator]*";
 
+    this.completeRunningSteps(undefined, "done");
+    this.addStep("stopped", formatLoopPhaseDescription("stopped"), this.activeTurn.iteration, {
+      status: "done",
+    });
+
     await abortChatStream(currentSessionId).catch(() => {});
     await this.finalizeTurn(content, assistantId);
   }
@@ -122,6 +217,17 @@ class ChatCoordinator {
     const assistantId = this.activeTurn.assistantId;
 
     if (payload.chunkType === "text") {
+      this.completeRunningSteps(["thinking"], "done");
+      const hasSynthesis = this.activeTurn.agentSteps.some(
+        (s) => s.kind === "synthesis" && s.status === "running"
+      );
+      if (!hasSynthesis && (this.activeTurn.toolCalls.length > 0 || this.activeTurn.iteration > 1)) {
+        this.addStep(
+          "synthesis",
+          formatLoopPhaseDescription("synthesis"),
+          this.activeTurn.iteration
+        );
+      }
       this.activeTurn.accumulatedContent += payload.delta;
       this.notifySubscribers();
     } else if (payload.chunkType === "tool_call" && payload.toolCall) {
@@ -134,6 +240,8 @@ class ChatCoordinator {
       const toolStartTime = Date.now();
       const currentStep = this.activeTurn.iteration;
 
+      this.completeRunningSteps(["thinking"], "done");
+
       const tcItem: ToolCallItem = {
         id: callId,
         name: tool.name,
@@ -145,6 +253,10 @@ class ChatCoordinator {
       const existing = this.activeTurn.toolCalls;
       if (!existing.some((t) => t.id === tcItem.id)) {
         this.activeTurn.toolCalls = [...existing, tcItem];
+        this.addStep("tool", formatToolStepDescription(tool.name, tool.arguments), currentStep, {
+          status: "running",
+          toolCallId: callId,
+        });
         this.notifySubscribers();
       }
 
@@ -160,6 +272,8 @@ class ChatCoordinator {
         const durationMs = Math.max(1, Date.now() - toolStartTime);
         const isError = result.includes('"status":"error"') || result.includes('"error":');
         const status = isError ? ("error" as const) : ("success" as const);
+        const stepStatus = isError ? ("error" as const) : ("done" as const);
+        const detail = formatToolResultDetail(tool.name, result, isError);
 
         if (this.activeTurn && this.activeTurn.assistantId === assistantId) {
           this.activeTurn.toolCalls = this.activeTurn.toolCalls.map((t) =>
@@ -167,6 +281,16 @@ class ChatCoordinator {
               ? { ...t, status, result, durationMs, step: t.step ?? currentStep }
               : t
           );
+          this.activeTurn.agentSteps = this.activeTurn.agentSteps.map((s) => {
+            if (s.toolCallId !== callId) return s;
+            this.stepStartTimes.delete(s.id);
+            return {
+              ...s,
+              status: stepStatus,
+              durationMs,
+              detail,
+            };
+          });
           this.notifySubscribers();
         }
 
@@ -199,7 +323,13 @@ class ChatCoordinator {
       );
 
       if (shouldContinue) {
+        this.completeRunningSteps(["thinking", "synthesis"], "done");
         this.activeTurn.iteration += 1;
+        this.addStep(
+          "thinking",
+          formatLoopPhaseDescription("reviewing", this.activeTurn.iteration),
+          this.activeTurn.iteration
+        );
         const nextHistory = buildNextIterationMessages(
           this.activeTurn.baseHistory,
           this.activeTurn.accumulatedContent,
@@ -216,9 +346,18 @@ class ChatCoordinator {
         try {
           await streamChat(payload.sessionId, nextHistory, settings, toolsToOffer);
         } catch {
+          this.completeRunningSteps(undefined, "error", "Agent execution failed");
           await this.finalizeTurn(this.activeTurn.accumulatedContent || "Agent execution failed.");
         }
       } else {
+        if (executedTools.length > 0 && this.activeTurn.iteration >= MAX_AGENT_DEPTH) {
+          this.addStep(
+            "stopped",
+            formatLoopPhaseDescription("max_depth"),
+            this.activeTurn.iteration,
+            { status: "done" }
+          );
+        }
         const finalContent = this.activeTurn.accumulatedContent.trim()
           ? this.activeTurn.accumulatedContent
           : formatToolFallbackResponse(this.activeTurn.toolCalls);
@@ -226,6 +365,7 @@ class ChatCoordinator {
       }
     } else if (payload.chunkType === "error") {
       const errMsg = payload.delta || "AI streaming connection encountered an error.";
+      this.completeRunningSteps(undefined, "error", errMsg);
       await this.finalizeTurn(this.activeTurn.accumulatedContent || errMsg);
     }
   }
@@ -236,11 +376,21 @@ class ChatCoordinator {
     const targetAssistantId = overrideAssistantId || this.activeTurn.assistantId;
     const sessionId = this.activeTurn.sessionId;
     const totalDurationMs = Math.max(1, Date.now() - (this.activeTurn.startTime || Date.now()));
+    const now = Date.now();
     const toolCalls = this.activeTurn.toolCalls.map((tc) =>
       tc.status === "executing"
         ? { ...tc, status: "success" as const, durationMs: tc.durationMs ?? 10 }
         : tc
     );
+    const agentSteps = this.activeTurn.agentSteps.map((step) => {
+      if (step.status !== "running") return step;
+      const startedAt = this.stepStartTimes.get(step.id);
+      return {
+        ...step,
+        status: "done" as const,
+        durationMs: startedAt !== undefined ? Math.max(1, now - startedAt) : step.durationMs,
+      };
+    });
 
     const finalMessage: ChatMessageItem = {
       id: targetAssistantId,
@@ -248,12 +398,14 @@ class ChatCoordinator {
       role: "assistant",
       content,
       toolCalls: toolCalls.length > 0 ? toolCalls : undefined,
+      agentSteps: agentSteps.length > 0 ? agentSteps : undefined,
       durationMs: totalDurationMs,
       createdAt: Date.now(),
     };
 
     await persistChatMessage(finalMessage).catch(() => {});
 
+    this.stepStartTimes.clear();
     this.activeTurn = null;
     this.notifySubscribers();
   }

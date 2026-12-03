@@ -66,12 +66,27 @@ export interface ToolCallItem {
   step?: number;
 }
 
+export type AgentStepKind = "thinking" | "tool" | "synthesis" | "stopped";
+export type AgentStepStatus = "running" | "done" | "error";
+
+export interface AgentStep {
+  id: string;
+  iteration: number;
+  kind: AgentStepKind;
+  description: string;
+  detail?: string;
+  status: AgentStepStatus;
+  durationMs?: number;
+  toolCallId?: string;
+}
+
 export interface ChatMessageItem {
   id: string;
   sessionId: string;
   role: "user" | "assistant" | "system";
   content: string;
   toolCalls?: ToolCallItem[];
+  agentSteps?: AgentStep[];
   createdAt: number;
   durationMs?: number;
 }
