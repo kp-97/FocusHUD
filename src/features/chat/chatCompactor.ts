@@ -3,7 +3,7 @@ import type { ChatMessageItem, AiProvider } from "../../types/ai";
 import { DEFAULT_AI_TOOLS } from "../../types/ai";
 import { replaceChatMessages } from "../../services/aiService";
 import { calculateContextBreakdown } from "./tokenCounter";
-import { resolveEffectiveContextLimit } from "./gpuContextCalculator";
+import { resolveEffectiveContextLimit } from "../../utils/gpuContextCalculator";
 
 export function generateCompactSummary(messages: ChatMessageItem[]): string {
   const userPrompts: string[] = [];

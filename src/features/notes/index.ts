@@ -5,7 +5,6 @@ import { NotesView } from "./NotesView";
 export { NotesView };
 export { NoteEditor } from "./NotesView/NoteEditor";
 export { FolderTree } from "./NotesView/FolderTree";
-export { MarkdownPreview } from "./NotesView/MarkdownPreview";
 
 export const notesViewDefinition: ViewDefinition = {
   id: "notes",
