@@ -6,7 +6,7 @@ export * from "./goals";
 export * from "./tasks";
 export * from "./notes";
 export * from "./kanban";
-export * from "./action-plans";
+export * from "./projects";
 export * from "./pomodoro";
 export * from "./settings";
 export * from "./tree3d";

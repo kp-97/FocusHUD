@@ -6,7 +6,7 @@ import {
   Trash2,
   Target,
   CheckSquare,
-  Workflow,
+  FolderKanban,
   FileText,
   X,
   Folder,
@@ -78,10 +78,10 @@ export const NotesList: React.FC<NotesListProps> = ({
   // Filter notes according to selected tab, folder, and search query
   const filteredNotes = notes.filter((n) => {
     // Tab filter
-    if (filter === "standalone" && (n.goalId || n.taskId || n.actionPlanId)) {
+    if (filter === "standalone" && (n.goalId || n.taskId || n.projectId)) {
       return false;
     }
-    if (filter === "linked" && !n.goalId && !n.taskId && !n.actionPlanId) {
+    if (filter === "linked" && !n.goalId && !n.taskId && !n.projectId) {
       return false;
     }
 
@@ -148,14 +148,14 @@ export const NotesList: React.FC<NotesListProps> = ({
         </span>
       );
     }
-    if (note.actionPlanId) {
+    if (note.projectId) {
       return (
         <span
-          title="Linked to Action Plan"
+          title="Linked to Project"
           className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-purple-950/80 border border-purple-500/40 text-[9px] font-tech text-purple-300 shrink-0"
         >
-          <Workflow className="w-2.5 h-2.5 text-purple-400" />
-          PLAN
+          <FolderKanban className="w-2.5 h-2.5 text-purple-400" />
+          PROJECT
         </span>
       );
     }

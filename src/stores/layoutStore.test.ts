@@ -7,8 +7,8 @@ import {
   saveGoals,
   loadEvents,
   saveEvents,
-  loadActionPlans,
-  saveActionPlans,
+  loadProjects,
+  saveProjects,
   getInitialNav,
   broadcastNavChange,
   getRememberedLeftWidth,
@@ -39,7 +39,7 @@ import {
   loadNotes,
   saveNotes,
 } from "./layoutStore";
-import type { TaskItem, GoalNode, CalendarEvent, ActionPlanNode } from "../types/entities";
+import type { TaskItem, GoalNode, CalendarEvent, ProjectItem } from "../types/entities";
 import type { NavItemConfig } from "../types/navigation";
 
 describe("layoutStore module", () => {
@@ -107,18 +107,28 @@ describe("layoutStore module", () => {
     });
   });
 
-  describe("action plans persistence", () => {
-    it("saves and reloads action plans", () => {
-      const samplePlans: ActionPlanNode[] = [
+  describe("projects persistence", () => {
+    it("saves and reloads projects", () => {
+      const sampleProjects: ProjectItem[] = [
         {
-          id: "ap-test",
-          title: "TEST ACTION PLAN",
-          completed: false,
+          id: "proj-test",
+          name: "TEST PROJECT",
+          slug: "test-project",
+          description: "Project scope",
+          folderPath: "C:/FocusHUD/projects/test-project",
+          status: "active",
+          color: "#00e5ff",
+          createdAt: 1000,
+          updatedAt: 1000,
+          taskCount: 0,
+          goalCount: 0,
+          noteCount: 0,
+          artifactCount: 0,
         },
       ];
 
-      saveActionPlans(samplePlans);
-      expect(loadActionPlans()).toEqual(samplePlans);
+      saveProjects(sampleProjects);
+      expect(loadProjects()).toEqual(sampleProjects);
     });
   });
 
@@ -241,7 +251,7 @@ describe("layoutStore module", () => {
   });
 
   describe("navigation configuration", () => {
-    it("has expected default order: Home -> Chat -> Calendar -> Goals -> Tasks -> Notes -> Action Plans -> Timer -> Kanban", () => {
+    it("has expected default order: Home -> Chat -> Calendar -> Goals -> Tasks -> Notes -> Projects -> Timer -> Kanban", () => {
       const ids = DEFAULT_NAV_CONFIG.map((item) => item.id);
       expect(ids).toEqual([
         "home",
@@ -250,7 +260,7 @@ describe("layoutStore module", () => {
         "goals",
         "tasks",
         "notes",
-        "action_plans",
+        "projects",
         "timer",
         "kanban",
       ]);
@@ -271,7 +281,7 @@ describe("layoutStore module", () => {
         { id: "calendar", label: "CALENDAR", visible: true },
         { id: "goals", label: "GOALS", visible: true },
         { id: "notes", label: "NOTES", visible: true },
-        { id: "action_plans", label: "ACTION PLANS", visible: true },
+        { id: "projects", label: "PROJECTS", visible: true },
         { id: "kanban", label: "KANBAN", visible: true },
       ];
 
@@ -303,7 +313,7 @@ describe("layoutStore module", () => {
         { id: "calendar", label: "CALENDAR", visible: true },
         { id: "goals", label: "GOALS", visible: true },
         { id: "tasks", label: "TASKS", visible: true },
-        { id: "action_plans", label: "ACTION PLANS", visible: true },
+        { id: "projects", label: "PROJECTS", visible: true },
         { id: "timer", label: "TIMER", visible: true },
       ];
       saveNavConfig(custom);
@@ -311,6 +321,24 @@ describe("layoutStore module", () => {
       const reset = resetNavConfig();
       expect(reset).toEqual(DEFAULT_NAV_CONFIG);
       expect(loadNavConfig()).toEqual(DEFAULT_NAV_CONFIG);
+    });
+
+    it("gracefully migrates legacy action_plans nav config entries to projects", () => {
+      localStorage.setItem(
+        "focushud_nav_config",
+        JSON.stringify([
+          { id: "home", label: "HOME", visible: true },
+          { id: "action_plans", label: "ACTION PLANS", visible: false },
+        ])
+      );
+      localStorage.setItem("focushud_active_nav", "action_plans");
+
+      const loaded = loadNavConfig();
+      const projectsItem = loaded.find((i) => i.id === "projects");
+      expect(projectsItem).toBeDefined();
+      expect(projectsItem?.label).toBe("PROJECTS");
+      expect(projectsItem?.visible).toBe(false);
+      expect(getInitialNav()).toBe("projects");
     });
 
     it("places AI Chat ('chat') on the right rail by default and supports drag-and-drop reordering", () => {

@@ -119,15 +119,6 @@ crud_commands! {
 }
 
 crud_commands! {
-    entity: "action_plans",
-    model: crate::db::models::ActionPlan,
-    get: get_action_plans => crate::db::queries::get_all_action_plans,
-    save: save_action_plan(plan) => crate::db::queries::upsert_action_plan,
-    delete: delete_action_plan => crate::db::queries::delete_action_plan,
-    sync: sync_action_plans(plans) => crate::db::queries::sync_action_plans,
-}
-
-crud_commands! {
     entity: "calendar_events",
     model: crate::db::models::CalendarEvent,
     get: get_calendar_events => crate::db::queries::get_all_calendar_events,

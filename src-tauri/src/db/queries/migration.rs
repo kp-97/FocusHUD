@@ -1,14 +1,15 @@
 use super::common::current_timestamp_ms;
+use super::projects::generate_unique_slug;
 use crate::db::models::{LegacyActionPlanNode, LegacyGoalNode, LegacyStorageData, LegacyTaskItem};
 use rusqlite::{Connection, Result, params};
 
 pub fn is_database_empty(conn: &Connection) -> Result<bool> {
     let goal_count: i64 = conn.query_row("SELECT COUNT(*) FROM goals", [], |r| r.get(0))?;
     let task_count: i64 = conn.query_row("SELECT COUNT(*) FROM tasks", [], |r| r.get(0))?;
-    let plan_count: i64 = conn.query_row("SELECT COUNT(*) FROM action_plans", [], |r| r.get(0))?;
+    let project_count: i64 = conn.query_row("SELECT COUNT(*) FROM projects", [], |r| r.get(0))?;
     let note_count: i64 = conn.query_row("SELECT COUNT(*) FROM notes", [], |r| r.get(0))?;
 
-    Ok(goal_count == 0 && task_count == 0 && plan_count == 0 && note_count == 0)
+    Ok(goal_count == 0 && task_count == 0 && project_count == 0 && note_count == 0)
 }
 
 pub fn migrate_legacy_data(conn: &mut Connection, data: &LegacyStorageData) -> Result<()> {
@@ -69,26 +70,21 @@ pub fn migrate_legacy_data(conn: &mut Connection, data: &LegacyStorageData) -> R
         Ok(())
     }
 
-    // Helper to recursively insert action plans and their children
-    fn insert_legacy_plans(
+    // Helper to migrate legacy top-level action plans into projects
+    fn insert_legacy_plans_as_projects(
         tx: &rusqlite::Transaction,
         plans: &[LegacyActionPlanNode],
-        parent_id: Option<String>,
         now: i64,
     ) -> Result<()> {
-        for (i, p) in plans.iter().enumerate() {
-            let status = if p.completed { "completed" } else { "draft" };
-            let pid = p.parent_id.clone().or_else(|| parent_id.clone());
+        for p in plans {
+            let status = if p.completed { "completed" } else { "active" };
+            let slug = generate_unique_slug(tx, &p.title, None)?;
 
             tx.execute(
-                "INSERT OR IGNORE INTO action_plans (id, parent_id, goal_id, task_id, title, content, status, sort_order, created_at, updated_at)
-                 VALUES (?1, ?2, NULL, NULL, ?3, '', ?4, ?5, ?6, ?6)",
-                params![p.id, pid, p.title, status, i as i32, now],
+                "INSERT OR IGNORE INTO projects (id, name, slug, description, folder_path, status, color, created_at, updated_at)
+                 VALUES (?1, ?2, ?3, '', '', ?4, '#00e5ff', ?5, ?5)",
+                params![p.id, p.title, slug, status, now],
             )?;
-
-            if let Some(ref children) = p.children {
-                insert_legacy_plans(tx, children, Some(p.id.clone()), now)?;
-            }
         }
         Ok(())
     }
@@ -102,7 +98,7 @@ pub fn migrate_legacy_data(conn: &mut Connection, data: &LegacyStorageData) -> R
     }
 
     if let Some(ref plans) = data.action_plans {
-        insert_legacy_plans(&tx, plans, None, now)?;
+        insert_legacy_plans_as_projects(&tx, plans, now)?;
     }
 
     tx.commit()?;

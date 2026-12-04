@@ -168,7 +168,7 @@ pub fn create_note(conn: &Connection, args: &serde_json::Value) -> Result<String
         parent_id: None,
         goal_id: None,
         task_id: None,
-        action_plan_id: None,
+        project_id: None,
         calendar_event_id: None,
         title: title.clone(),
         content,

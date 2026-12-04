@@ -20,7 +20,7 @@ export const DEFAULT_NAV_CONFIG: NavItemConfig[] = [
   { id: "goals", label: "GOALS", visible: true },
   { id: "tasks", label: "TASKS", visible: true },
   { id: "notes", label: "NOTES", visible: true },
-  { id: "action_plans", label: "ACTION PLANS", visible: true },
+  { id: "projects", label: "PROJECTS", visible: true },
   { id: "timer", label: "TIMER", visible: true },
   { id: "kanban", label: "KANBAN", visible: true },
 ];
@@ -44,12 +44,18 @@ export const loadNavConfig = (): NavItemConfig[] => {
     const seen = new Set<string>();
 
     for (const item of parsed) {
-      if (item && validIds.has(item.id) && !seen.has(item.id)) {
-        seen.add(item.id);
-        const defaultMatch = DEFAULT_NAV_CONFIG.find((d) => d.id === item.id);
+      if (!item) continue;
+      // Gracefully migrate legacy "action_plans" nav entries to "projects"
+      const normalizedId = item.id === "action_plans" ? "projects" : item.id;
+      if (validIds.has(normalizedId) && !seen.has(normalizedId)) {
+        seen.add(normalizedId);
+        const defaultMatch = DEFAULT_NAV_CONFIG.find((d) => d.id === normalizedId);
         const entry: NavItemConfig = {
-          id: item.id,
-          label: item.label || defaultMatch?.label || item.id.toUpperCase(),
+          id: normalizedId,
+          label:
+            item.id === "action_plans"
+              ? defaultMatch?.label || "PROJECTS"
+              : item.label || defaultMatch?.label || normalizedId.toUpperCase(),
           visible: typeof item.visible === "boolean" ? item.visible : true,
         };
         if (item.rail === "left" || item.rail === "right") {
@@ -73,11 +79,13 @@ export const loadNavConfig = (): NavItemConfig[] => {
 
 export const getInitialNav = (): NavViewId => {
   const saved = localStorage.getItem("focushud_active_nav");
+  if (saved === "action_plans") return "projects";
   return (saved as NavViewId) || "home";
 };
 
 export const getInitialRightNav = (): NavViewId => {
   const saved = localStorage.getItem("focushud_active_right_nav");
+  if (saved === "action_plans") return "projects";
   return (saved as NavViewId) || "chat";
 };
 

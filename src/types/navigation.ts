@@ -9,7 +9,7 @@ export type NavViewId =
   | "tasks"
   | "notes"
   | "kanban"
-  | "action_plans"
+  | "projects"
   | "timer";
 
 export type NavRailSide = "left" | "right";

@@ -1,5 +1,5 @@
-import type { GoalNode, TaskItem, ActionPlanNode, CalendarEvent, NoteItem } from "../types/entities";
-import type { DbGoal, DbTask, DbActionPlan, DbCalendarEvent, DbNote } from "./dbService";
+import type { GoalNode, TaskItem, ProjectItem, ProjectStatus, CalendarEvent, NoteItem } from "../types/entities";
+import type { DbGoal, DbTask, DbProject, DbCalendarEvent, DbNote } from "./dbService";
 
 // ========================================================
 // Goals Tree <-> Flat DB Conversion
@@ -15,6 +15,7 @@ export function dbGoalsToTree(flat: DbGoal[]): GoalNode[] {
       title: g.title,
       completed: g.status === "completed",
       parentId: g.parentId ?? undefined,
+      projectId: g.projectId ?? null,
       children: [],
     });
   }
@@ -39,6 +40,7 @@ export function treeToGoalsFlat(nodes: GoalNode[], parentId: string | null = nul
     flat.push({
       id: node.id,
       parentId: pid,
+      projectId: node.projectId ?? null,
       title: node.title,
       description: "",
       status: node.completed ? "completed" : "active",
@@ -75,6 +77,7 @@ export function dbTasksToTree(flat: DbTask[]): TaskItem[] {
       completed: t.status === "done",
       dueDate: t.dueDate ?? null,
       goalId: t.goalId ?? null,
+      projectId: t.projectId ?? null,
       parentId: t.parentId ?? undefined,
       status,
       subtasks: [],
@@ -102,6 +105,7 @@ export function treeToTasksFlat(items: TaskItem[], parentId: string | null = nul
       id: item.id,
       parentId: pid,
       goalId: item.goalId ?? null,
+      projectId: item.projectId ?? null,
       title: item.title,
       description: "",
       status: item.completed ? "done" : item.status || "todo",
@@ -121,63 +125,30 @@ export function treeToTasksFlat(items: TaskItem[], parentId: string | null = nul
 }
 
 // ========================================================
-// Action Plans Tree <-> Flat DB Conversion
+// Projects DB Conversion
 // ========================================================
 
-export function dbPlansToTree(flat: DbActionPlan[]): ActionPlanNode[] {
-  const map = new Map<string, ActionPlanNode>();
-  const roots: ActionPlanNode[] = [];
-
-  for (const p of flat) {
-    map.set(p.id, {
+export function dbProjectsToApp(flat: DbProject[]): ProjectItem[] {
+  return flat.map((p) => {
+    const status: ProjectStatus =
+      p.status === "completed" || p.status === "archived" ? p.status : "active";
+    return {
       id: p.id,
-      title: p.title,
-      completed: p.status === "completed",
-      parentId: p.parentId ?? undefined,
-      children: [],
-    });
-  }
-
-  for (const p of flat) {
-    const node = map.get(p.id)!;
-    if (p.parentId && map.has(p.parentId)) {
-      map.get(p.parentId)!.children!.push(node);
-    } else {
-      roots.push(node);
-    }
-  }
-
-  return roots;
-}
-
-export function treeToPlansFlat(nodes: ActionPlanNode[], parentId: string | null = null): DbActionPlan[] {
-  const flat: DbActionPlan[] = [];
-
-  nodes.forEach((node, index) => {
-    const pid = node.parentId ?? parentId;
-    flat.push({
-      id: node.id,
-      parentId: pid,
-      goalId: null,
-      taskId: null,
-      title: node.title,
-      content: "",
-      status: node.completed ? "completed" : "draft",
-      sortOrder: index,
-      createdAt: Date.now(),
-      updatedAt: Date.now(),
-    });
-
-    if (node.children && node.children.length > 0) {
-      flat.push(...treeToPlansFlat(node.children, node.id));
-    }
+      name: p.name,
+      slug: p.slug,
+      description: p.description ?? "",
+      folderPath: p.folderPath,
+      status,
+      color: p.color ?? "#00e5ff",
+      createdAt: p.createdAt ?? Date.now(),
+      updatedAt: p.updatedAt ?? Date.now(),
+      taskCount: p.taskCount ?? 0,
+      goalCount: p.goalCount ?? 0,
+      noteCount: p.noteCount ?? 0,
+      artifactCount: p.artifactCount ?? 0,
+    };
   });
-
-  return flat;
 }
-
-export const dbActionPlansToTree = dbPlansToTree;
-export const treeToActionPlansFlat = treeToPlansFlat;
 
 // ========================================================
 // Calendar Events DB Conversion
@@ -227,7 +198,7 @@ export function dbNotesToApp(flat: DbNote[]): NoteItem[] {
     parentId: n.parentId,
     goalId: n.goalId,
     taskId: n.taskId,
-    actionPlanId: n.actionPlanId,
+    projectId: n.projectId,
     calendarEventId: n.calendarEventId,
     title: n.title,
     content: n.content,
@@ -244,7 +215,7 @@ export function appNotesToDb(notes: NoteItem[]): DbNote[] {
     parentId: n.parentId ?? null,
     goalId: n.goalId ?? null,
     taskId: n.taskId ?? null,
-    actionPlanId: n.actionPlanId ?? null,
+    projectId: n.projectId ?? null,
     calendarEventId: n.calendarEventId ?? null,
     title: n.title,
     content: n.content,

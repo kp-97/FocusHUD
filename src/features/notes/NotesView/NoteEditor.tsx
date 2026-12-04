@@ -22,7 +22,7 @@ interface NoteEditorProps {
   onChangeContent: (content: string) => void;
   onTogglePin: () => void;
   onDeleteNote: () => void;
-  onChangeLink: (links: { goalId?: string | null; taskId?: string | null; actionPlanId?: string | null }) => void;
+  onChangeLink: (links: { goalId?: string | null; taskId?: string | null; projectId?: string | null }) => void;
   saveStatus: "saved" | "saving";
   onBackToList?: () => void;
   isCompact?: boolean;
@@ -243,7 +243,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         <NoteContextLinker
           goalId={note.goalId}
           taskId={note.taskId}
-          actionPlanId={note.actionPlanId}
+          projectId={note.projectId}
           onChangeLink={onChangeLink}
         />
       </div>

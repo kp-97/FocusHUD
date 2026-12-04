@@ -3,7 +3,7 @@ export interface NoteItem {
   parentId?: string | null;
   goalId?: string | null;
   taskId?: string | null;
-  actionPlanId?: string | null;
+  projectId?: string | null;
   calendarEventId?: string | null;
   title: string;
   content: string;
@@ -27,6 +27,7 @@ export interface GoalNode {
   completed: boolean;
   completedAt?: string;
   parentId?: string | null;
+  projectId?: string | null;
   children?: GoalNode[];
 }
 
@@ -37,18 +38,28 @@ export interface TaskItem {
   completedAt?: string;
   dueDate?: string | null;
   goalId?: string | null;
+  projectId?: string | null;
   parentId?: string | null;
   status: "todo" | "in_progress" | "done";
   subtasks?: TaskItem[];
 }
 
-export interface ActionPlanNode {
+export type ProjectStatus = "active" | "completed" | "archived";
+
+export interface ProjectItem {
   id: string;
-  title: string;
-  completed: boolean;
-  completedAt?: string;
-  parentId?: string | null;
-  children?: ActionPlanNode[];
+  name: string;
+  slug: string;
+  description: string;
+  folderPath: string;
+  status: ProjectStatus;
+  color?: string | null;
+  createdAt: number;
+  updatedAt: number;
+  taskCount: number;
+  goalCount: number;
+  noteCount: number;
+  artifactCount: number;
 }
 
 export interface CalendarEvent {

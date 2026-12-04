@@ -22,7 +22,7 @@ describe("HomeView component", () => {
     const bottomSelect = screen.getByLabelText("Select Bottom View") as HTMLSelectElement;
 
     expect(topSelect.value).toBe("timer");
-    expect(bottomSelect.value).toBe("action_plans");
+    expect(bottomSelect.value).toBe("projects");
 
     // Check that PomodoroDial inside the slot does not display redundant view heading
     expect(screen.queryByText("POMODORO TIMER", { selector: "span" })).not.toBeInTheDocument();
@@ -45,8 +45,8 @@ describe("HomeView component", () => {
     // Top slot: Timer -> "POMODORO TIMER" heading hidden
     expect(screen.queryByTestId("pomodoro-header-title")).not.toBeInTheDocument();
 
-    // Bottom slot: Action Plans -> "ACTION PLANS" heading hidden
-    expect(screen.queryByText("ACTION PLANS", { selector: "span.font-orbitron" })).not.toBeInTheDocument();
+    // Bottom slot: Projects -> "PROJECTS" heading hidden
+    expect(screen.queryByTestId("projects-header-title")).not.toBeInTheDocument();
   });
 
   it("toggles between 1 full height view and 2 half height views, persisting in localStorage", () => {

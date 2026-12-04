@@ -9,7 +9,7 @@ import { goalsViewDefinition } from "./goals";
 import { tasksViewDefinition } from "./tasks";
 import { notesViewDefinition } from "./notes";
 import { kanbanViewDefinition } from "./kanban";
-import { actionPlansViewDefinition } from "./action-plans";
+import { projectsViewDefinition } from "./projects";
 import { pomodoroViewDefinition } from "./pomodoro";
 
 /**
@@ -22,7 +22,7 @@ export const DEFAULT_VIEW_DEFINITIONS: ViewDefinition[] = [
   goalsViewDefinition,
   tasksViewDefinition,
   notesViewDefinition,
-  actionPlansViewDefinition,
+  projectsViewDefinition,
   pomodoroViewDefinition,
   kanbanViewDefinition,
 ];
@@ -120,7 +120,7 @@ export const NAV_ICON_MAP: Record<NavViewId, React.ComponentType<{ className?: s
   goals: goalsViewDefinition.icon,
   tasks: tasksViewDefinition.icon,
   notes: notesViewDefinition.icon,
-  action_plans: actionPlansViewDefinition.icon,
+  projects: projectsViewDefinition.icon,
   timer: pomodoroViewDefinition.icon,
   kanban: kanbanViewDefinition.icon,
 };
@@ -141,7 +141,7 @@ export const AVAILABLE_RIGHT_VIEWS: AvailableRightViewItem[] = [
   { id: "goals", label: goalsViewDefinition.title, icon: goalsViewDefinition.icon },
   { id: "tasks", label: tasksViewDefinition.title, icon: tasksViewDefinition.icon },
   { id: "notes", label: notesViewDefinition.title, icon: notesViewDefinition.icon },
-  { id: "action_plans", label: actionPlansViewDefinition.title, icon: actionPlansViewDefinition.icon },
+  { id: "projects", label: projectsViewDefinition.title, icon: projectsViewDefinition.icon },
   { id: "timer", label: pomodoroViewDefinition.title, icon: pomodoroViewDefinition.icon },
   { id: "kanban", label: kanbanViewDefinition.title, icon: kanbanViewDefinition.icon },
 ];
