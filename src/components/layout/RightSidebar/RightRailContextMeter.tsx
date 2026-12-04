@@ -170,7 +170,7 @@ export const RightRailContextMeter: React.FC = () => {
           />
         </div>
 
-        <div className="text-[8px] font-mono text-amber-300/80 mt-0.5 tracking-tighter">
+        <div className="text-[8px] tabular-nums text-amber-300/80 mt-0.5 tracking-tighter">
           {formatTok(breakdown.totalTokens)}/{formatTok(breakdown.maxTokens)}
         </div>
       </button>
@@ -201,7 +201,7 @@ export const RightRailContextMeter: React.FC = () => {
           {/* Model & Window Info */}
           <div className="flex items-center justify-between text-[10px] text-amber-400/80 mb-2">
             <span>MODEL: {model}</span>
-            <span className="font-mono text-amber-300">
+            <span className="tabular-nums text-amber-300">
               {breakdown.totalTokens.toLocaleString()} / {breakdown.maxTokens.toLocaleString()} (
               {breakdown.pctUsed}%)
             </span>
@@ -231,7 +231,7 @@ export const RightRailContextMeter: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-cyan-400" />
                 <span className="text-cyan-200">Chat Messages</span>
               </div>
-              <div className="font-mono text-right text-cyan-300">
+              <div className="tabular-nums text-right text-cyan-300">
                 <span>{breakdown.chatTokens.toLocaleString()} tok</span>
                 <span className="text-cyan-500/80 ml-1.5">({breakdown.pctChatOfUsed}%)</span>
               </div>
@@ -243,7 +243,7 @@ export const RightRailContextMeter: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-amber-400" />
                 <span className="text-amber-200">Tool Context & Schema</span>
               </div>
-              <div className="font-mono text-right text-amber-300">
+              <div className="tabular-nums text-right text-amber-300">
                 <span>{breakdown.toolTokens.toLocaleString()} tok</span>
                 <span className="text-amber-500/80 ml-1.5">({breakdown.pctToolOfUsed}%)</span>
               </div>
@@ -255,7 +255,7 @@ export const RightRailContextMeter: React.FC = () => {
                 <span className="w-2 h-2 rounded-full bg-purple-400" />
                 <span className="text-purple-200">System & Time Prompt</span>
               </div>
-              <div className="font-mono text-right text-purple-300">
+              <div className="tabular-nums text-right text-purple-300">
                 <span>{breakdown.systemTokens.toLocaleString()} tok</span>
                 <span className="text-purple-500/80 ml-1.5">({breakdown.pctSystemOfUsed}%)</span>
               </div>
@@ -264,7 +264,7 @@ export const RightRailContextMeter: React.FC = () => {
             {/* Remaining Capacity */}
             <div className="pt-2 border-t border-amber-500/20 flex items-center justify-between text-amber-400/60">
               <span>Free Window Space</span>
-              <span className="font-mono">
+              <span className="tabular-nums">
                 {(breakdown.maxTokens - breakdown.totalTokens).toLocaleString()} tok (
                 {(100 - breakdown.pctUsed).toFixed(1)}%)
               </span>

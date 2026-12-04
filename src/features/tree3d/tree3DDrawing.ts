@@ -117,6 +117,13 @@ export function renderNodes(
   // Painter's algorithm
   projectedList.sort((a, b) => b.zOrder - a.zOrder);
 
+  const activeFont =
+    typeof document !== "undefined"
+      ? getComputedStyle(document.documentElement)
+          .getPropertyValue("--hud-font-family")
+          .trim() || "Orbitron, monospace"
+      : "Orbitron, monospace";
+
   projectedList.forEach(({ node, px, py, radius, scale }) => {
     const isHovered = hoveredNode?.id === node.id;
     const isSelected = activeNodeId === node.id;
@@ -177,7 +184,7 @@ export function renderNodes(
 
     // Node label
     if (scale > 0.6 || isHovered || isSelected) {
-      ctx.font = `${isSelected || isHovered ? "bold " : ""}9.5px Orbitron, monospace`;
+      ctx.font = `${isSelected || isHovered ? "bold " : ""}9.5px ${activeFont}`;
       ctx.fillStyle = isSelected
         ? "#fef08a"
         : isCompleted

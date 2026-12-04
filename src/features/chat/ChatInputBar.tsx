@@ -100,10 +100,10 @@ export const ChatInputBar: React.FC<ChatInputBarProps> = ({
                 key={idx}
                 className="flex items-center gap-1.5 bg-black/50 border border-amber-500/20 rounded px-2 py-0.5"
               >
-                <span className="text-[9px] font-mono text-amber-400 font-bold shrink-0">
+                <span className="text-[9px] text-amber-400 font-bold shrink-0">
                   #{idx + 1}
                 </span>
-                <span className="truncate flex-1 italic text-amber-200/90 font-mono text-[10px]">
+                <span className="truncate flex-1 italic text-amber-200/90 text-[10px]">
                   "{msg}"
                 </span>
                 {onRemoveQueuedMessage && (

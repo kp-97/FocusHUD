@@ -23,7 +23,7 @@ export const ChatQueueBar: React.FC<ChatQueueBarProps> = ({
         <div className="flex items-center gap-1.5 text-amber-300 font-bold">
           <Clock className="w-3 h-3 text-amber-400 animate-spin" />
           <span>QUEUED ({queuedMessages.length}):</span>
-          <span className="text-amber-400/60 font-mono text-[9px] lowercase">· auto-executes next</span>
+          <span className="text-amber-400/60 text-[9px] lowercase">· auto-executes next</span>
         </div>
 
         {queuedMessages.length > 1 && (
@@ -42,7 +42,7 @@ export const ChatQueueBar: React.FC<ChatQueueBarProps> = ({
         {queuedMessages.map((msg, idx) => (
           <div
             key={idx}
-            className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-black/60 border border-amber-500/20 text-[11px] font-mono group hover:border-amber-400/40 transition"
+            className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-black/60 border border-amber-500/20 text-[11px] group hover:border-amber-400/40 transition"
           >
             <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <CornerDownRight className="w-3 h-3 text-amber-400/70 shrink-0" />

@@ -166,7 +166,7 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
           onPointerDown={handleTopBarPointerDown}
           onPointerMove={handleTopBarPointerMove}
           onPointerUp={handleTopBarPointerUp}
-          className="h-7 w-full flex items-center justify-between px-3 bg-neutral-950/90 border-b border-cyan-500/30 select-none cursor-move shrink-0 z-40 text-[10px] tracking-widest uppercase font-mono text-cyan-400/80"
+          className="h-7 w-full flex items-center justify-between px-3 bg-neutral-950/90 border-b border-cyan-500/30 select-none cursor-move shrink-0 z-40 text-[10px] tracking-widest uppercase text-cyan-400/80"
         >
           <div className="flex items-center gap-2 pointer-events-none" data-tauri-drag-region>
             <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
@@ -304,7 +304,7 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
 
             <div
               data-testid="center-preview-container"
-              className="flex-1 h-full min-w-0 p-4 flex flex-col items-center justify-center bg-black/40 text-cyan-400/60 font-mono text-xs border-x border-cyan-500/20 select-none"
+              className="flex-1 h-full min-w-0 p-4 flex flex-col items-center justify-center bg-black/40 text-cyan-400/60 text-xs border-x border-cyan-500/20 select-none"
             >
               <div className="text-center space-y-1">
                 <div className="uppercase tracking-widest text-cyan-500/50">Desktop Work Area ({middleWidth}px)</div>
@@ -370,16 +370,16 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
       />
 
       {/* Outer Sci-Fi Crosshairs overlay (matching picture crosshairs) */}
-      <div className="absolute top-12 left-2 text-cyan-500/40 text-xs font-mono pointer-events-none z-40">
+      <div className="absolute top-12 left-2 text-cyan-500/40 text-xs pointer-events-none z-40">
         +
       </div>
-      <div className="absolute top-12 right-2 text-cyan-500/40 text-xs font-mono pointer-events-none z-40">
+      <div className="absolute top-12 right-2 text-cyan-500/40 text-xs pointer-events-none z-40">
         +
       </div>
-      <div className="absolute bottom-2 left-2 text-cyan-500/40 text-xs font-mono pointer-events-none z-40">
+      <div className="absolute bottom-2 left-2 text-cyan-500/40 text-xs pointer-events-none z-40">
         +
       </div>
-      <div className="absolute bottom-2 right-2 text-cyan-500/40 text-xs font-mono pointer-events-none z-40">
+      <div className="absolute bottom-2 right-2 text-cyan-500/40 text-xs pointer-events-none z-40">
         +
       </div>
     </div>

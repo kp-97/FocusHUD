@@ -102,7 +102,7 @@ export const DayView: React.FC<DayViewProps> = ({
                 className="flex border-b border-cyan-500/20 transition relative group"
                 style={{ height: hourHeight }}
               >
-                <div className="w-16 shrink-0 text-[10px] text-cyan-400 font-mono text-center pt-1 select-none font-semibold">
+                <div className="w-16 shrink-0 text-[10px] text-cyan-400 tabular-nums text-center pt-1 select-none font-semibold">
                   {time12Label}
                 </div>
 
@@ -161,7 +161,7 @@ export const DayView: React.FC<DayViewProps> = ({
                     <div className="flex items-center justify-between gap-1 min-w-0">
                       <span className="truncate font-medium">{item.title}</span>
                       {timeRange && (
-                        <span className="text-[10px] font-mono text-cyan-400/80 shrink-0">
+                        <span className="text-[10px] tabular-nums text-cyan-400/80 shrink-0">
                           {timeRange}
                         </span>
                       )}

@@ -27,7 +27,7 @@ export const TypographySection: React.FC = () => {
             <span
               className="text-[12px] font-bold tracking-wide text-cyan-200"
               style={{
-                fontFamily: f.fontFamily !== "inherit" ? f.fontFamily : undefined,
+                fontFamily: f.fontFamily,
               }}
             >
               {f.name}
@@ -48,7 +48,7 @@ export const TypographySection: React.FC = () => {
           <div
             className="text-[11px] text-cyan-100 font-medium truncate"
             style={{
-              fontFamily: f.fontFamily !== "inherit" ? f.fontFamily : undefined,
+              fontFamily: f.fontFamily,
             }}
           >
             HUD Preview • Aa Bb 123
@@ -89,9 +89,9 @@ export const TypographySection: React.FC = () => {
       </div>
 
       <p className="text-[11px] leading-relaxed text-cyan-200/80">
-        Choose a global typography style for notes, tasks, calendar events, and HUD panels.
-        Broadcasts instantaneously across all multi-window monitors. Telemetry and countdown
-        timers preserve specialized tech font styling.
+        Choose a global typeface applied across the entire application — including Settings,
+        sidebars, panels, dialogs, notes, tasks, calendar, and chat. Broadcasts instantaneously
+        across all open windows.
       </p>
 
       {/* Font Cards Grid */}

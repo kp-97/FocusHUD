@@ -324,7 +324,7 @@ export const FolderTree: React.FC<FolderTreeProps> = ({
           <Inbox className="w-3.5 h-3.5 text-cyan-400" />
           <span className="font-tech text-[11px]">ALL NOTES</span>
         </div>
-        <span className="text-[9.5px] font-mono text-cyan-500/70 bg-cyan-950/80 px-1 rounded border border-cyan-500/20">
+        <span className="text-[9.5px] tabular-nums text-cyan-500/70 bg-cyan-950/80 px-1 rounded border border-cyan-500/20">
           {totalNotesCount}
         </span>
       </div>

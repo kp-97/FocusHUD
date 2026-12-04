@@ -163,7 +163,7 @@ export const PomodoroDial: React.FC<PomodoroDialProps> = ({
           onClick={() => !isRunning && openAdjust("cycles")}
           disabled={isRunning}
           title={!isRunning ? "Click to adjust number of cycles" : undefined}
-          className={`text-orange-300 font-bold tracking-widest ${
+          className={`text-orange-300 font-bold tracking-widest tabular-nums ${
             !isRunning ? "hover:text-amber-200 hover:underline cursor-pointer transition" : ""
           }`}
         >
@@ -260,7 +260,7 @@ export const PomodoroDial: React.FC<PomodoroDialProps> = ({
               {mode === "focus" ? "FOCUS" : mode === "short_break" ? "SHORT BREAK" : "LONG BREAK"}
             </span>
             <span
-              className="font-orbitron text-3xl font-extrabold tracking-tight my-0.5"
+              className="font-orbitron text-3xl font-extrabold tracking-tight my-0.5 tabular-nums"
               style={{
                 color: themeStyle.digitsColor,
                 textShadow: themeStyle.digitsShadow,
@@ -318,7 +318,7 @@ export const PomodoroDial: React.FC<PomodoroDialProps> = ({
               </div>
 
               {/* Central Scrolling Tumbler Values */}
-              <div className="flex flex-col items-center justify-center gap-1 font-orbitron">
+              <div className="flex flex-col items-center justify-center gap-1 font-orbitron tabular-nums">
                 {/* 2 steps above */}
                 <span className="text-xs opacity-40 font-bold">
                   {Math.max(getBounds(adjustTarget).min, tempMinutes + 2)}
@@ -446,7 +446,7 @@ export const PomodoroDial: React.FC<PomodoroDialProps> = ({
       </div>
 
       {/* 5. Sub-telemetry readout (Interactive: Short Break / Focus / Long Break / Cycles) */}
-      <div className={`w-full flex justify-between items-center text-[9px] font-tech mt-2.5 px-1 border-t border-black/10 pt-1.5 ${themeStyle.subtextColor}`}>
+      <div className={`w-full flex justify-between items-center text-[9px] font-tech tabular-nums mt-2.5 px-1 border-t border-black/10 pt-1.5 ${themeStyle.subtextColor}`}>
         <button
           onClick={() => openAdjust("short_break")}
           title="Click to adjust short break length"
@@ -481,7 +481,7 @@ export const PomodoroDial: React.FC<PomodoroDialProps> = ({
       </div>
 
       {/* 6. Daily Completed Pomodoro & Focus Time Tally */}
-      <div className={`w-full flex justify-between items-center rounded px-2 py-1 mt-2 text-[9px] font-tech border ${themeStyle.tallyBg} ${themeStyle.tallyBorder} ${themeStyle.tallyText}`}>
+      <div className={`w-full flex justify-between items-center rounded px-2 py-1 mt-2 text-[9px] font-tech tabular-nums border ${themeStyle.tallyBg} ${themeStyle.tallyBorder} ${themeStyle.tallyText}`}>
         <span className="flex items-center gap-1">
           <span className="font-semibold">COMPLETED:</span>
           <span className={`font-bold ${themeStyle.tallyHighlight}`}>{dailyStats.completedPomodoros} POMOS</span>

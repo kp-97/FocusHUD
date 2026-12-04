@@ -124,7 +124,7 @@ export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
   if (!content.trim()) {
     if (hideEmptyPlaceholder) return null;
     return (
-      <div className={`${theme.emptyPlaceholder} italic font-mono text-xs py-4 text-center`}>
+      <div className={`${theme.emptyPlaceholder} italic text-xs py-4 text-center`}>
         [NO CONTENT TO PREVIEW]
       </div>
     );
@@ -294,7 +294,7 @@ export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
                   ))}
                 </tr>
               </thead>
-              <tbody className={`font-mono text-[11px] ${theme.tableDivide}`}>
+              <tbody className={`text-[11px] ${theme.tableDivide}`}>
                 {dataRows.map((rowCells, rIdx) => (
                   <tr
                     key={`tr_${rIdx}`}
@@ -433,7 +433,7 @@ export const MarkdownPreview: React.FC<MarkdownPreviewProps> = ({
       const text = olMatch[3];
       elements.push(
         <div key={`ol_${idx}`} className="flex items-start gap-2 my-0.5 text-xs">
-          <span className={`font-mono font-bold shrink-0 ${theme.olNum}`}>{num}.</span>
+          <span className={`tabular-nums font-bold shrink-0 ${theme.olNum}`}>{num}.</span>
           <span className={theme.bulletText}>{renderInline(text)}</span>
         </div>
       );

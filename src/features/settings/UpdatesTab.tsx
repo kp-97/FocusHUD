@@ -147,7 +147,7 @@ export const UpdatesTab: React.FC = () => {
               </span>
             </div>
             {updateInfo.date && (
-              <span className="text-[10px] text-amber-400/60 font-mono">
+              <span className="text-[10px] text-amber-400/60 tabular-nums">
                 {new Date(updateInfo.date).toLocaleDateString()}
               </span>
             )}
@@ -161,7 +161,7 @@ export const UpdatesTab: React.FC = () => {
               </span>
               <div
                 data-testid="release-notes-box"
-                className="max-h-28 overflow-y-auto p-2 rounded bg-[#030a14] border border-cyan-500/20 text-[11px] text-cyan-200/90 whitespace-pre-wrap font-mono select-text"
+                className="max-h-28 overflow-y-auto p-2 rounded bg-[#030a14] border border-cyan-500/20 text-[11px] text-cyan-200/90 whitespace-pre-wrap select-text"
               >
                 {updateInfo.body}
               </div>

@@ -314,7 +314,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
       </div>
 
       {/* Footer Metadata Status Bar */}
-      <div className="flex items-center justify-between px-2.5 py-1 border-t border-cyan-500/20 bg-black/40 text-[10px] font-mono text-cyan-500/60 shrink-0">
+      <div className="flex items-center justify-between px-2.5 py-1 border-t border-cyan-500/20 bg-black/40 text-[10px] tabular-nums text-cyan-500/60 shrink-0">
         <div className="flex items-center gap-2">
           <span>{wordCount} words</span>
           <span>•</span>
