@@ -28,7 +28,7 @@ import { getSystemDiagnostics } from "../../services/tauriBridge";
 import {
   calculateGpuContextRecommendation,
   getContextDropdownOptions,
-} from "../chat/gpuContextCalculator";
+} from "../../utils/gpuContextCalculator";
 
 const PROVIDER_LABELS: Record<AiProvider, string> = {
   ollama: "Ollama (Local)",

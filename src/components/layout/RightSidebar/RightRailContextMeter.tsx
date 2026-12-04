@@ -4,7 +4,7 @@ import {
   calculateContextBreakdown,
   ContextBreakdown,
 } from "../../../features/chat/tokenCounter";
-import { resolveEffectiveContextLimit } from "../../../features/chat/gpuContextCalculator";
+import { resolveEffectiveContextLimit } from "../../../utils/gpuContextCalculator";
 import {
   fetchChatSessions,
   fetchChatMessages,

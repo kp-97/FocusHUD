@@ -2,7 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, UnlistenFn } from "@tauri-apps/api/event";
 import { isTauriEnvironment } from "./dbService";
 import { formatDateToISO } from "../utils/formatters";
-import { resolveEffectiveContextLimit } from "../features/chat/gpuContextCalculator";
+import { resolveEffectiveContextLimit } from "../utils/gpuContextCalculator";
 import {
   AiSettingsConfig,
   DEFAULT_AI_SETTINGS,

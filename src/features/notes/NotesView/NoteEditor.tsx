@@ -10,7 +10,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { NoteItem } from "../../../types/hud";
-import { MarkdownPreview } from "./MarkdownPreview";
+import { MarkdownPreview } from "../../../components/ui/MarkdownPreview";
 import { useSpellcheck } from "../../../stores/spellcheckStore";
 import { useTextareaCaretPreservation } from "./useTextareaCaretPreservation";
 import { NoteFormattingToolbar } from "./NoteFormattingToolbar";

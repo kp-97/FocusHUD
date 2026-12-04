@@ -12,7 +12,7 @@ import {
   Code2,
 } from "lucide-react";
 import type { ChatMessageItem as ChatMessageType, ToolCallItem } from "../../types/ai";
-import { MarkdownPreview } from "../notes/NotesView/MarkdownPreview";
+import { MarkdownPreview } from "../../components/ui/MarkdownPreview";
 import { formatDurationMs } from "../../utils/formatters";
 import { deriveAgentStepsFromToolCalls } from "./agentStepFormatter";
 
