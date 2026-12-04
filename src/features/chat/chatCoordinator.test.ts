@@ -125,6 +125,61 @@ describe("chatCoordinator", () => {
             status: "success",
           }),
         ]),
+        agentSteps: expect.arrayContaining([
+          expect.objectContaining({
+            kind: "thinking",
+            description: "Understanding your request",
+            status: "done",
+          }),
+          expect.objectContaining({
+            kind: "tool",
+            description: 'Searching notes for "assignment 1"',
+            detail: "No matching notes found",
+            status: "done",
+          }),
+          expect.objectContaining({
+            kind: "thinking",
+            description: "Reviewing results and planning next step",
+            status: "done",
+          }),
+          expect.objectContaining({
+            kind: "synthesis",
+            description: "Writing response",
+            status: "done",
+          }),
+        ]),
+      })
+    );
+  });
+
+  it("emits a plain-English stopped step when user aborts mid-turn", async () => {
+    await chatCoordinator.startTurn("sess_5", [{ role: "user", content: "stop test" }], "a_5");
+
+    const active = chatCoordinator.getActiveTurn("sess_5");
+    expect(active?.agentSteps).toEqual([
+      expect.objectContaining({
+        kind: "thinking",
+        description: "Understanding your request",
+        status: "running",
+      }),
+    ]);
+
+    await chatCoordinator.stopTurn();
+
+    expect(aiService.persistChatMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "a_5",
+        agentSteps: expect.arrayContaining([
+          expect.objectContaining({
+            kind: "thinking",
+            status: "done",
+          }),
+          expect.objectContaining({
+            kind: "stopped",
+            description: "Stopped by user",
+            status: "done",
+          }),
+        ]),
       })
     );
   });

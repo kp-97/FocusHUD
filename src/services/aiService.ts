@@ -11,6 +11,7 @@ import {
   ChatMessageParam,
   StreamChunkPayload,
   ToolCallItem,
+  AgentStep,
 } from "../types/ai";
 
 const AI_SETTINGS_STORAGE_KEY = "focushud_ai_settings";
@@ -109,6 +110,7 @@ export async function fetchChatMessages(sessionId: string): Promise<ChatMessageI
       content: m.content,
       createdAt: m.createdAt,
       toolCalls: parsed.toolCalls,
+      agentSteps: parsed.agentSteps,
       durationMs: parsed.durationMs,
     };
   });
@@ -116,17 +118,20 @@ export async function fetchChatMessages(sessionId: string): Promise<ChatMessageI
 
 function serializeToolCallsPayload(
   toolCalls?: ToolCallItem[],
-  durationMs?: number
+  durationMs?: number,
+  agentSteps?: AgentStep[]
 ): string | null {
-  if (!toolCalls?.length && durationMs === undefined) return null;
+  if (!toolCalls?.length && !agentSteps?.length && durationMs === undefined) return null;
   return JSON.stringify({
     toolCalls: toolCalls && toolCalls.length > 0 ? toolCalls : undefined,
+    agentSteps: agentSteps && agentSteps.length > 0 ? agentSteps : undefined,
     durationMs,
   });
 }
 
 function parseToolCallsMetadata(raw?: string | null): {
   toolCalls?: ToolCallItem[];
+  agentSteps?: AgentStep[];
   durationMs?: number;
 } {
   if (!raw) return {};
@@ -138,6 +143,7 @@ function parseToolCallsMetadata(raw?: string | null): {
     if (parsed && typeof parsed === "object") {
       return {
         toolCalls: Array.isArray(parsed.toolCalls) ? parsed.toolCalls : undefined,
+        agentSteps: Array.isArray(parsed.agentSteps) ? parsed.agentSteps : undefined,
         durationMs: typeof parsed.durationMs === "number" ? parsed.durationMs : undefined,
       };
     }
@@ -165,7 +171,7 @@ export async function persistChatMessage(msg: ChatMessageItem): Promise<void> {
       sessionId: msg.sessionId,
       role: msg.role,
       content: msg.content,
-      toolCalls: serializeToolCallsPayload(msg.toolCalls, msg.durationMs),
+      toolCalls: serializeToolCallsPayload(msg.toolCalls, msg.durationMs, msg.agentSteps),
       createdAt: msg.createdAt,
     },
   });
@@ -189,7 +195,7 @@ export async function replaceChatMessages(
     session_id: sessionId,
     role: m.role,
     content: m.content || null,
-    tool_calls: serializeToolCallsPayload(m.toolCalls, m.durationMs),
+    tool_calls: serializeToolCallsPayload(m.toolCalls, m.durationMs, m.agentSteps),
     created_at: m.createdAt,
   }));
   return invoke("replace_chat_messages", {

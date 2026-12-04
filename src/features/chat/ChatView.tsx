@@ -91,6 +91,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
                 ...m,
                 content: activeTurn.accumulatedContent,
                 toolCalls: activeTurn.toolCalls.length > 0 ? activeTurn.toolCalls : m.toolCalls,
+                agentSteps: activeTurn.agentSteps.length > 0 ? activeTurn.agentSteps : m.agentSteps,
               }
             : m
         );
@@ -104,6 +105,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
           role: "assistant",
           content: activeTurn.accumulatedContent,
           toolCalls: activeTurn.toolCalls.length > 0 ? activeTurn.toolCalls : undefined,
+          agentSteps: activeTurn.agentSteps.length > 0 ? activeTurn.agentSteps : undefined,
           createdAt: activeTurn.startTime || Date.now(),
         },
       ];
@@ -368,6 +370,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
                 role: "assistant",
                 content: turn.accumulatedContent,
                 toolCalls: turn.toolCalls.length > 0 ? turn.toolCalls : undefined,
+                agentSteps: turn.agentSteps.length > 0 ? turn.agentSteps : undefined,
                 createdAt: turn.startTime || Date.now(),
               },
             ];
@@ -378,6 +381,7 @@ export const ChatView: React.FC<ChatViewProps> = ({ isCompact = false }) => {
                   ...msg,
                   content: turn.accumulatedContent,
                   toolCalls: turn.toolCalls.length > 0 ? turn.toolCalls : msg.toolCalls,
+                  agentSteps: turn.agentSteps.length > 0 ? turn.agentSteps : msg.agentSteps,
                 }
               : msg
           );
