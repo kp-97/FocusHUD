@@ -2,36 +2,25 @@ import { useState, useEffect } from "react";
 import { playSessionCompleteSound } from "../services/audioService";
 import { getTodayDateString } from "../utils/formatters";
 import {
-  PomodoroSyncActionType,
-  PomodoroSyncPayload,
   WINDOW_ID,
   postPomodoroSync,
   setupPomodoroSyncListeners,
 } from "./pomodoroSync";
+import type {
+  PomodoroMode,
+  DailyStats,
+  PomodoroState,
+  PomodoroSyncActionType,
+  PomodoroSyncPayload,
+} from "./pomodoroTypes";
 
-export type { PomodoroSyncActionType, PomodoroSyncPayload };
-
-export type PomodoroMode = "focus" | "short_break" | "long_break";
-
-export interface DailyStats {
-  date: string;
-  completedPomodoros: number;
-  totalFocusMinutes: number;
-  focusSecondsElapsed?: number;
-}
-
-export interface PomodoroState {
-  mode: PomodoroMode;
-  cycle: number;
-  totalCycles: number;
-  focusMinutes: number;
-  shortBreakMinutes: number;
-  longBreakMinutes: number;
-  totalSeconds: number;
-  timeLeft: number;
-  isRunning: boolean;
-  dailyStats: DailyStats;
-}
+export type {
+  PomodoroMode,
+  DailyStats,
+  PomodoroState,
+  PomodoroSyncActionType,
+  PomodoroSyncPayload,
+};
 
 const getStoredPomodoroNumber = (suffix: string, defaultValue: number): number => {
   const val =

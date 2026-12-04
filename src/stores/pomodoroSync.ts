@@ -1,26 +1,11 @@
-import type { PomodoroState } from "./pomodoroStore";
+import type {
+  PomodoroState,
+  PomodoroSyncActionType,
+  PomodoroSyncPayload,
+} from "./pomodoroTypes";
 import { syncPomodoroState } from "../services/tauriBridge";
 
-export type PomodoroSyncActionType =
-  | "START"
-  | "PAUSE"
-  | "STOP"
-  | "TICK"
-  | "COMPLETE"
-  | "SWITCH_MODE"
-  | "RESET"
-  | "SKIP_PHASE"
-  | "ADJUST"
-  | "SETTINGS_CHANGE"
-  | "STATS_UPDATE"
-  | "REQUEST_SYNC";
-
-export interface PomodoroSyncPayload {
-  type: PomodoroSyncActionType;
-  state: PomodoroState;
-  senderId: string;
-  timestamp: number;
-}
+export type { PomodoroSyncActionType, PomodoroSyncPayload };
 
 const POMODORO_CHANNEL_NAME = "focushud_pomodoro_channel";
 export const pomodoroChannel =

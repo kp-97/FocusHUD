@@ -13,17 +13,7 @@ pub use self::macos::*;
 #[cfg(all(not(target_os = "windows"), not(target_os = "macos")))]
 pub use self::fallback::*;
 
-use serde::Serialize;
-
-#[derive(Serialize, Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ScreenMetrics {
-    pub screen_width: i32,
-    pub screen_height: i32,
-    pub original_left: i32,
-    pub original_top: i32,
-    pub original_right: i32,
-    pub original_bottom: i32,
-}
+pub use crate::monitor::ScreenMetrics;
 
 #[cfg(test)]
 mod tests {

@@ -1,12 +1,6 @@
-import type { SpatialNode, ProjectedNode } from "./Tree3DRenderer";
+import type { SpatialNode, ProjectedNode, ProjectFn } from "./tree3DTypes";
 
-export type ProjectFn = (
-  x: number,
-  y: number,
-  z: number,
-  width: number,
-  height: number
-) => { px: number; py: number; scale: number; zOrder: number } | null;
+export type { ProjectFn };
 
 export function renderGrid(
   ctx: CanvasRenderingContext2D,

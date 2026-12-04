@@ -11,7 +11,7 @@ import {
   getPanesReserveZones,
 } from "../stores/layoutStore";
 import { WindowModeState } from "../types/hud";
-import type { DockWindowType } from "./useDockLayout";
+import type { DockWindowType } from "./dockLayoutTypes";
 
 export function getInitialWindowState(dockWindowType: DockWindowType): WindowModeState {
   if (typeof window !== "undefined") {

@@ -1,4 +1,4 @@
-import { TreeNode3D, SpatialNode } from "./Tree3DRenderer";
+import type { TreeNode3D, SpatialNode } from "./tree3DTypes";
 
 /**
  * Flatten nested tree nodes into 3D spatial cylindrical coordinates.
