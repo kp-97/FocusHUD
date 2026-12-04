@@ -78,7 +78,7 @@ export const FONTS: Record<FontId, FontConfig> = {
     name: "Theme Default",
     category: "Dynamic",
     description: "Preserves current theme defaults (e.g. Rajdhani for Cyber, Inter for Dark).",
-    fontFamily: "inherit",
+    fontFamily: "var(--hud-theme-font-default)",
   },
 };
 
@@ -114,13 +114,17 @@ export const applyFontToDom = (fontId: FontId) => {
 
   if (fontId === "theme-default") {
     root.style.removeProperty("--hud-font-family");
-    root.style.removeProperty("--hud-user-font-family");
     root.style.removeProperty("--hud-font-hud");
+    root.style.removeProperty("--hud-font-tech");
+    root.style.removeProperty("--hud-font-orbitron");
+    root.style.removeProperty("--font-sans");
   } else {
     const family = FONT_MAP[fontId] || "'Inter', sans-serif";
     root.style.setProperty("--hud-font-family", family);
-    root.style.setProperty("--hud-user-font-family", family);
     root.style.setProperty("--hud-font-hud", family);
+    root.style.setProperty("--hud-font-tech", family);
+    root.style.setProperty("--hud-font-orbitron", family);
+    root.style.setProperty("--font-sans", family);
   }
 };
 

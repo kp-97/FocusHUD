@@ -4,6 +4,10 @@
 @import "./styles/theme-overrides.css";
 @import "./styles/theme-nord.css";
 
+@theme inline {
+  --font-sans: var(--hud-font-family);
+}
+
 @layer base {
   html, body, #root {
     width: 100%;

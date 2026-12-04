@@ -115,7 +115,7 @@ export const WeekView: React.FC<WeekViewProps> = ({
                   className="flex border-b border-cyan-500/20 transition"
                   style={{ height: hourHeight }}
                 >
-                  <div className="w-16 shrink-0 text-[10px] text-cyan-400 font-mono text-center pt-1 select-none font-semibold">
+                  <div className="w-16 shrink-0 text-[10px] text-cyan-400 tabular-nums text-center pt-1 select-none font-semibold">
                     {time12Label}
                   </div>
                   {weekDays.map((wd, dayIdx) => {
@@ -216,7 +216,7 @@ export const WeekView: React.FC<WeekViewProps> = ({
                           >
                             <span className="truncate font-medium">{item.title}</span>
                             {item.startTime && height >= 28 && (
-                              <span className="text-[9px] font-mono text-cyan-400/80 truncate">
+                              <span className="text-[9px] tabular-nums text-cyan-400/80 truncate">
                                 {formatTime12(item.startTime)}
                               </span>
                             )}

@@ -125,7 +125,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
             {(isGenerating || message.durationMs !== undefined) && (
               <span
                 data-testid="message-elapsed-time"
-                className="ml-auto inline-flex items-center gap-1 text-[9px] font-mono font-medium text-amber-400/70"
+                className="ml-auto inline-flex items-center gap-1 text-[9px] tabular-nums font-medium text-amber-400/70"
                 title="Total response time"
               >
                 <Clock
@@ -228,14 +228,14 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                             <div className="ml-auto shrink-0 flex items-center gap-1.5">
                               <span
                                 data-testid={`tool-step-${idx}`}
-                                className="px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[8px] font-mono text-amber-300 font-semibold"
+                                className="px-1 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-[8px] tabular-nums text-amber-300 font-semibold"
                               >
                                 STEP {step.iteration}
                               </span>
                               {step.durationMs !== undefined && (
                                 <span
                                   data-testid={`tool-duration-${idx}`}
-                                  className="inline-flex items-center gap-0.5 text-amber-400/80 text-[9px] font-mono"
+                                  className="inline-flex items-center gap-0.5 text-amber-400/80 text-[9px] tabular-nums"
                                 >
                                   <Clock className="w-2 h-2 text-amber-400/40" />
                                   {formatDurationMs(step.durationMs)}
@@ -247,7 +247,7 @@ export const ChatMessageItem: React.FC<ChatMessageItemProps> = ({
                                   data-testid={`agent-step-tech-toggle-${idx}`}
                                   onClick={() => toggleTechDetail(step.id)}
                                   title="Toggle technical details"
-                                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] font-mono text-amber-400/70 hover:text-amber-200 hover:bg-amber-500/15 transition-colors"
+                                  className="inline-flex items-center gap-0.5 px-1 py-0.5 rounded text-[9px] text-amber-400/70 hover:text-amber-200 hover:bg-amber-500/15 transition-colors"
                                 >
                                   <Code2 className="w-2.5 h-2.5" />
                                   <span>Details</span>

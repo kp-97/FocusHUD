@@ -138,7 +138,7 @@ export const CalendarHeader: React.FC<CalendarHeaderProps> = ({
                   }`}
                 >
                   <span>{opt.label}</span>
-                  <span className="text-[10px] font-mono text-cyan-400/60 uppercase">
+                  <span className="text-[10px] text-cyan-400/60 uppercase">
                     {opt.shortcutKey}
                   </span>
                 </button>

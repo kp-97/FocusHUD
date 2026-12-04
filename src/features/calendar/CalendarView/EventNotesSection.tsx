@@ -58,7 +58,7 @@ export const EventNotesSection: React.FC<EventNotesSectionProps> = ({
         <FileText className="w-3.5 h-3.5" />
         <span>Attached Notes</span>
         {selectedNoteIds.length > 0 && (
-          <span className="text-[10px] text-cyan-500/70 font-mono">
+          <span className="text-[10px] text-cyan-500/70 tabular-nums">
             ({selectedNoteIds.length})
           </span>
         )}

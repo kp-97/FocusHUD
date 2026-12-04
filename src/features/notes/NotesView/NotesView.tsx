@@ -398,7 +398,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>RETURN TO MONITORING</span>
           </button>
-          <span className="text-cyan-500/60 font-mono text-[9px]">LEFT DOCK</span>
+          <span className="text-cyan-500/60 text-[9px]">LEFT DOCK</span>
         </div>
       )}
       {/* Responsive layout: unified container to prevent unmounting NoteEditor across width thresholds */}

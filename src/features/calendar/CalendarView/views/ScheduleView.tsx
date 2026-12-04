@@ -102,7 +102,7 @@ export const ScheduleView: React.FC<ScheduleViewProps> = ({
                         <span className="truncate">{it.title}</span>
                       </div>
                       {it.startTime && (
-                        <span className="text-[10px] font-mono text-cyan-400/60 ml-3 shrink-0">
+                        <span className="text-[10px] tabular-nums text-cyan-400/60 ml-3 shrink-0">
                           {formatTime12(it.startTime)}
                           {it.endTime ? ` - ${formatTime12(it.endTime)}` : ""}
                         </span>

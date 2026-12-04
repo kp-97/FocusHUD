@@ -108,7 +108,7 @@ export const MonthView: React.FC<MonthViewProps> = ({
                   </div>
                 ))}
                 {moreCount > 0 && (
-                  <span className="text-[8.5px] font-mono text-cyan-400/60 pl-1">
+                  <span className="text-[8.5px] tabular-nums text-cyan-400/60 pl-1">
                     +{moreCount} more
                   </span>
                 )}

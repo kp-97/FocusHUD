@@ -188,7 +188,7 @@ export const NotesList: React.FC<NotesListProps> = ({
               NOTES
             </span>
           )}
-          <span className="text-[10px] font-mono text-cyan-400/60 bg-cyan-950/80 px-1 rounded border border-cyan-500/20">
+          <span className="text-[10px] tabular-nums text-cyan-400/60 bg-cyan-950/80 px-1 rounded border border-cyan-500/20">
             {filteredNotes.length}
           </span>
         </div>
@@ -358,7 +358,7 @@ export const NotesList: React.FC<NotesListProps> = ({
                     </span>
                   </div>
 
-                  <span className="text-[9px] font-mono text-cyan-500/60 shrink-0">
+                  <span className="text-[9px] tabular-nums text-cyan-500/60 shrink-0">
                     {formatTimestamp(note.updatedAt)}
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export const NotesList: React.FC<NotesListProps> = ({
 
                 {/* Relative path indicator if inside subfolder */}
                 {note.relativePath && note.relativePath.includes("/") && (
-                  <div className="text-[9px] font-mono text-cyan-500/60 flex items-center gap-1 truncate mb-0.5">
+                  <div className="text-[9px] text-cyan-500/60 flex items-center gap-1 truncate mb-0.5">
                     <Folder className="w-2.5 h-2.5 text-cyan-400/50 shrink-0" />
                     <span className="truncate">{note.relativePath}</span>
                   </div>

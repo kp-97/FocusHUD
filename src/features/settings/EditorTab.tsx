@@ -78,12 +78,12 @@ export const EditorTab: React.FC = () => {
                   <div className="text-[9.5px] text-cyan-300/70 space-y-0.5">
                     <div>
                       <span className="font-semibold text-cyan-200">Standard: </span>
-                      <span className="font-mono">{opt.exampleWords.standard}</span>
+                      <span>{opt.exampleWords.standard}</span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-cyan-500/15 text-[9px] text-cyan-400/60 font-mono">
+                <div className="flex items-center justify-between mt-2 pt-1.5 border-t border-cyan-500/15 text-[9px] text-cyan-400/60">
                   <span>LOCALE: {opt.id}</span>
                   <span>{opt.region}</span>
                 </div>
@@ -100,7 +100,7 @@ export const EditorTab: React.FC = () => {
             <Sparkles className="w-3.5 h-3.5 text-cyan-400" />
             LIVE SPELLCHECK TEST BENCH
           </span>
-          <span className="text-[10px] font-mono text-cyan-400/70">
+          <span className="text-[10px] text-cyan-400/70">
             LANG=&quot;{enabled ? locale : "disabled"}&quot;
           </span>
         </div>

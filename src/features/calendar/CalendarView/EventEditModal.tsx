@@ -234,7 +234,7 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                   data-testid="event-starttime-input"
                   value={startTime}
                   onChange={(e) => setStartTime(e.target.value)}
-                  className="bg-[#03070d] border border-cyan-500/30 rounded px-2 py-1 text-xs text-cyan-200 outline-none focus:border-cyan-400 font-mono"
+                  className="bg-[#03070d] border border-cyan-500/30 rounded px-2 py-1 text-xs text-cyan-200 outline-none focus:border-cyan-400 tabular-nums"
                 />
                 <span className="text-cyan-500/60">–</span>
                 <input
@@ -244,9 +244,9 @@ export const EventEditModal: React.FC<EventEditModalProps> = ({
                   data-testid="event-endtime-input"
                   value={endTime}
                   onChange={(e) => setEndTime(e.target.value)}
-                  className="bg-[#03070d] border border-cyan-500/30 rounded px-2 py-1 text-xs text-cyan-200 outline-none focus:border-cyan-400 font-mono"
+                  className="bg-[#03070d] border border-cyan-500/30 rounded px-2 py-1 text-xs text-cyan-200 outline-none focus:border-cyan-400 tabular-nums"
                 />
-                <span className="text-[10px] text-cyan-400/60 font-mono">
+                <span className="text-[10px] text-cyan-400/60 tabular-nums">
                   ({formatTime12(startTime)} – {formatTime12(endTime)})
                 </span>
               </div>
