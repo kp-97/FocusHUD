@@ -4,12 +4,11 @@ import {
   treeToGoalsFlat,
   dbTasksToTree,
   treeToTasksFlat,
-  dbPlansToTree,
-  treeToPlansFlat,
+  dbProjectsToApp,
   dbNotesToApp,
   appNotesToDb,
 } from "./dbAdapters";
-import type { DbGoal, DbTask, DbActionPlan, DbNote } from "./dbService";
+import type { DbGoal, DbTask, DbProject, DbNote } from "./dbService";
 
 describe("dbAdapters", () => {
   it("converts flat goals with parentId into nested GoalNode tree and back", () => {
@@ -53,20 +52,35 @@ describe("dbAdapters", () => {
     expect(backToFlat[1].parentId).toBe("t1");
   });
 
-  it("converts flat action plans into ActionPlanNode tree and back", () => {
-    const flatPlans: DbActionPlan[] = [
-      { id: "p1", parentId: null, title: "Launch Plan", status: "draft" },
-      { id: "p1-1", parentId: "p1", title: "Step 1", status: "completed" },
+  it("converts flat db projects into ProjectItem objects with normalized defaults", () => {
+    const flatProjects: DbProject[] = [
+      {
+        id: "proj-1",
+        name: "Launch Plan",
+        slug: "launch-plan",
+        folderPath: "C:/FocusHUD/projects/launch-plan",
+        status: "active",
+        taskCount: 4,
+        goalCount: 2,
+        noteCount: 1,
+        artifactCount: 5,
+      },
+      {
+        id: "proj-2",
+        name: "Archive Me",
+        slug: "archive-me",
+        folderPath: "C:/FocusHUD/projects/archive-me",
+        status: "archived",
+      },
     ];
 
-    const tree = dbPlansToTree(flatPlans);
-    expect(tree).toHaveLength(1);
-    expect(tree[0].children).toHaveLength(1);
-    expect(tree[0].children![0].completed).toBe(true);
-
-    const backToFlat = treeToPlansFlat(tree);
-    expect(backToFlat).toHaveLength(2);
-    expect(backToFlat[1].parentId).toBe("p1");
+    const appProjects = dbProjectsToApp(flatProjects);
+    expect(appProjects).toHaveLength(2);
+    expect(appProjects[0].slug).toBe("launch-plan");
+    expect(appProjects[0].taskCount).toBe(4);
+    expect(appProjects[0].artifactCount).toBe(5);
+    expect(appProjects[1].status).toBe("archived");
+    expect(appProjects[1].taskCount).toBe(0);
   });
 
   it("converts flat db notes to app notes and back", () => {

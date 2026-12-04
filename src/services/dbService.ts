@@ -11,6 +11,7 @@ export { isTauriEnvironment };
 export interface DbGoal {
   id: string;
   parentId?: string | null;
+  projectId?: string | null;
   title: string;
   description?: string;
   status: "active" | "completed" | "paused" | "archived" | string;
@@ -24,6 +25,7 @@ export interface DbTask {
   id: string;
   parentId?: string | null;
   goalId?: string | null;
+  projectId?: string | null;
   title: string;
   description?: string;
   status: "todo" | "in_progress" | "done" | "blocked" | string;
@@ -35,17 +37,36 @@ export interface DbTask {
   updatedAt?: number;
 }
 
-export interface DbActionPlan {
+export interface DbProject {
   id: string;
-  parentId?: string | null;
-  goalId?: string | null;
-  taskId?: string | null;
-  title: string;
-  content?: string;
-  status: "draft" | "in_progress" | "completed" | string;
-  sortOrder?: number;
+  name: string;
+  slug: string;
+  description?: string;
+  folderPath: string;
+  status: "active" | "completed" | "archived" | string;
+  color?: string | null;
   createdAt?: number;
   updatedAt?: number;
+  taskCount?: number;
+  goalCount?: number;
+  noteCount?: number;
+  artifactCount?: number;
+}
+
+export interface CreateProjectInput {
+  name: string;
+  description?: string;
+  customFolderPath?: string | null;
+  color?: string | null;
+}
+
+export interface UpdateProjectInput {
+  id: string;
+  name?: string;
+  description?: string;
+  status?: "active" | "completed" | "archived";
+  color?: string | null;
+  folderPath?: string;
 }
 
 export interface DbNote {
@@ -53,7 +74,7 @@ export interface DbNote {
   parentId?: string | null;
   goalId?: string | null;
   taskId?: string | null;
-  actionPlanId?: string | null;
+  projectId?: string | null;
   calendarEventId?: string | null;
   title: string;
   content: string;
@@ -87,7 +108,7 @@ export interface DbCalendarEvent {
 }
 
 export interface DbChangePayload {
-  entity: "goals" | "tasks" | "action_plans" | "notes" | "calendar_events" | "all" | string;
+  entity: "goals" | "tasks" | "projects" | "notes" | "calendar_events" | "all" | string;
   action: "save" | "delete" | "migrate" | string;
   id?: string | null;
 }
@@ -170,24 +191,49 @@ export async function syncTasks(tasks: DbTask[]): Promise<boolean> {
 }
 
 // ========================================================
-// Action Plans
+// Projects
 // ========================================================
 
-export async function fetchActionPlans(): Promise<DbActionPlan[]> {
-  const res = await invokeTauri<DbActionPlan[]>("get_action_plans");
+export async function fetchProjects(): Promise<DbProject[]> {
+  const res = await invokeTauri<DbProject[]>("get_projects");
   return res ?? [];
 }
 
-export async function persistActionPlan(plan: DbActionPlan): Promise<DbActionPlan | null> {
-  return invokeTauri<DbActionPlan>("save_action_plan", { plan });
+export async function fetchProject(id: string): Promise<DbProject | null> {
+  return invokeTauri<DbProject>("get_project", { id });
 }
 
-export async function removeActionPlan(id: string): Promise<boolean> {
-  return invokeTauriBool("delete_action_plan", { id });
+export async function createProject(input: CreateProjectInput): Promise<DbProject | null> {
+  return invokeTauri<DbProject>("create_project", {
+    name: input.name,
+    description: input.description ?? null,
+    customFolderPath: input.customFolderPath ?? null,
+    color: input.color ?? null,
+  });
 }
 
-export async function syncActionPlans(plans: DbActionPlan[]): Promise<boolean> {
-  return invokeTauriBool("sync_action_plans", { plans });
+export async function updateProject(input: UpdateProjectInput): Promise<DbProject | null> {
+  return invokeTauri<DbProject>("update_project", {
+    id: input.id,
+    name: input.name ?? null,
+    description: input.description ?? null,
+    status: input.status ?? null,
+    color: input.color ?? null,
+    folderPath: input.folderPath ?? null,
+  });
+}
+
+export async function deleteProject(id: string, deleteFolder = false): Promise<boolean> {
+  return invokeTauriBool("delete_project", { id, deleteFolder });
+}
+
+export async function openProjectFolder(id: string): Promise<boolean> {
+  return invokeTauriBool("open_project_folder", { id });
+}
+
+export async function pickProjectFolder(): Promise<string | null> {
+  const res = await invokeTauri<string | null>("pick_project_folder");
+  return res ?? null;
 }
 
 // ========================================================

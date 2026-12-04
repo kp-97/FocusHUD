@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { NoteContextLinker } from "./NoteContextLinker";
-import { GoalNode, TaskItem, ActionPlanNode } from "../../../types/hud";
+import { GoalNode, TaskItem, ProjectItem } from "../../../types/hud";
 
 describe("NoteContextLinker component", () => {
   const mockGoals: GoalNode[] = [
@@ -23,12 +23,21 @@ describe("NoteContextLinker component", () => {
     },
   ];
 
-  const mockPlans: ActionPlanNode[] = [
+  const mockProjects: ProjectItem[] = [
     {
-      id: "plan-1",
-      title: "Q4 Roadmap",
-      completed: false,
-      children: [],
+      id: "proj-1",
+      name: "Q4 Roadmap",
+      slug: "q4-roadmap",
+      description: "Core Q4 release",
+      folderPath: "C:/FocusHUD/projects/q4-roadmap",
+      status: "active",
+      color: "#00e5ff",
+      createdAt: 1000,
+      updatedAt: 1000,
+      taskCount: 2,
+      goalCount: 1,
+      noteCount: 0,
+      artifactCount: 3,
     },
   ];
 
@@ -58,7 +67,7 @@ describe("NoteContextLinker component", () => {
     expect(onChangeLink).toHaveBeenCalledWith({
       goalId: null,
       taskId: null,
-      actionPlanId: null,
+      projectId: null,
     });
   });
 
@@ -68,7 +77,7 @@ describe("NoteContextLinker component", () => {
       <NoteContextLinker
         tasks={mockTasks}
         goals={mockGoals}
-        actionPlans={mockPlans}
+        projects={mockProjects}
         onChangeLink={onChangeLink}
       />
     );
@@ -83,7 +92,7 @@ describe("NoteContextLinker component", () => {
     expect(onChangeLink).toHaveBeenCalledWith({
       goalId: null,
       taskId: "task-1",
-      actionPlanId: null,
+      projectId: null,
     });
   });
 });

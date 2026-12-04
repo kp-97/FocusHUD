@@ -13,7 +13,7 @@ vi.mock("../../../services/dbService", () => ({
   isTauriEnvironment: vi.fn().mockReturnValue(true),
   fetchGoals: vi.fn().mockResolvedValue([]),
   fetchTasks: vi.fn().mockResolvedValue([]),
-  fetchActionPlans: vi.fn().mockResolvedValue([]),
+  fetchProjects: vi.fn().mockResolvedValue([]),
 }));
 
 describe("NotesView Component", () => {

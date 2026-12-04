@@ -9,10 +9,13 @@ import {
   persistTask,
   removeTask,
   syncTasks,
-  fetchActionPlans,
-  persistActionPlan,
-  removeActionPlan,
-  syncActionPlans,
+  fetchProjects,
+  fetchProject,
+  createProject,
+  updateProject,
+  deleteProject,
+  openProjectFolder,
+  pickProjectFolder,
   fetchNotes,
   persistNote,
   removeNote,
@@ -35,7 +38,7 @@ import {
   onDbChange,
   type DbGoal,
   type DbTask,
-  type DbActionPlan,
+  type DbProject,
   type DbNote,
   type NoteFolder,
   type DbCalendarEvent,
@@ -141,39 +144,81 @@ describe("dbService", () => {
     });
   });
 
-  describe("Action Plans CRUD", () => {
-    const samplePlan: DbActionPlan = {
-      id: "plan-1",
-      title: "Q1 Execution",
-      status: "in_progress",
-      content: "Step 1",
+  describe("Projects CRUD", () => {
+    const sampleProject: DbProject = {
+      id: "proj-1",
+      name: "FocusHUD v3",
+      slug: "focushud-v3",
+      description: "Next gen workspace",
+      folderPath: "C:/FocusHUD/projects/focushud-v3",
+      status: "active",
+      color: "#00e5ff",
+      taskCount: 3,
+      goalCount: 1,
+      noteCount: 2,
+      artifactCount: 4,
     };
 
-    it("fetchActionPlans returns plans from get_action_plans and falls back to [] when null", async () => {
-      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce([samplePlan]);
-      expect(await fetchActionPlans()).toEqual([samplePlan]);
-      expect(ipc.invokeTauri).toHaveBeenCalledWith("get_action_plans");
+    it("fetchProjects returns projects from get_projects and falls back to [] when null", async () => {
+      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce([sampleProject]);
+      expect(await fetchProjects()).toEqual([sampleProject]);
+      expect(ipc.invokeTauri).toHaveBeenCalledWith("get_projects");
 
       vi.mocked(ipc.invokeTauri).mockResolvedValueOnce(null);
-      expect(await fetchActionPlans()).toEqual([]);
+      expect(await fetchProjects()).toEqual([]);
     });
 
-    it("persistActionPlan invokes save_action_plan", async () => {
-      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce(samplePlan);
-      expect(await persistActionPlan(samplePlan)).toEqual(samplePlan);
-      expect(ipc.invokeTauri).toHaveBeenCalledWith("save_action_plan", { plan: samplePlan });
+    it("fetchProject invokes get_project", async () => {
+      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce(sampleProject);
+      expect(await fetchProject("proj-1")).toEqual(sampleProject);
+      expect(ipc.invokeTauri).toHaveBeenCalledWith("get_project", { id: "proj-1" });
     });
 
-    it("removeActionPlan invokes delete_action_plan via invokeTauriBool", async () => {
+    it("createProject invokes create_project with normalized optional fields", async () => {
+      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce(sampleProject);
+      expect(
+        await createProject({
+          name: "FocusHUD v3",
+          description: "Next gen workspace",
+          color: "#00e5ff",
+        })
+      ).toEqual(sampleProject);
+      expect(ipc.invokeTauri).toHaveBeenCalledWith("create_project", {
+        name: "FocusHUD v3",
+        description: "Next gen workspace",
+        customFolderPath: null,
+        color: "#00e5ff",
+      });
+    });
+
+    it("updateProject invokes update_project", async () => {
+      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce(sampleProject);
+      expect(await updateProject({ id: "proj-1", status: "completed" })).toEqual(sampleProject);
+      expect(ipc.invokeTauri).toHaveBeenCalledWith("update_project", {
+        id: "proj-1",
+        name: null,
+        description: null,
+        status: "completed",
+        color: null,
+        folderPath: null,
+      });
+    });
+
+    it("deleteProject, openProjectFolder, and pickProjectFolder invoke expected commands", async () => {
       vi.mocked(ipc.invokeTauriBool).mockResolvedValueOnce(true);
-      expect(await removeActionPlan("plan-1")).toBe(true);
-      expect(ipc.invokeTauriBool).toHaveBeenCalledWith("delete_action_plan", { id: "plan-1" });
-    });
+      expect(await deleteProject("proj-1", true)).toBe(true);
+      expect(ipc.invokeTauriBool).toHaveBeenCalledWith("delete_project", {
+        id: "proj-1",
+        deleteFolder: true,
+      });
 
-    it("syncActionPlans invokes sync_action_plans via invokeTauriBool", async () => {
       vi.mocked(ipc.invokeTauriBool).mockResolvedValueOnce(true);
-      expect(await syncActionPlans([samplePlan])).toBe(true);
-      expect(ipc.invokeTauriBool).toHaveBeenCalledWith("sync_action_plans", { plans: [samplePlan] });
+      expect(await openProjectFolder("proj-1")).toBe(true);
+      expect(ipc.invokeTauriBool).toHaveBeenCalledWith("open_project_folder", { id: "proj-1" });
+
+      vi.mocked(ipc.invokeTauri).mockResolvedValueOnce("D:/Projects/Custom");
+      expect(await pickProjectFolder()).toBe("D:/Projects/Custom");
+      expect(ipc.invokeTauri).toHaveBeenCalledWith("pick_project_folder");
     });
   });
 

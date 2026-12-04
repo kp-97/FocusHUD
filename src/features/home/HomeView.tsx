@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { PomodoroDial } from "../pomodoro";
-import { ActionPlansView } from "../action-plans";
+import { ProjectsView } from "../projects";
 import { ChatView } from "../chat";
 import { CalendarView } from "../calendar";
 import { GoalsView } from "../goals";
@@ -13,7 +13,7 @@ import { loadNavConfig } from "../../stores/navStore";
 const AVAILABLE_VIEWS: Array<{ id: NavViewId; label: string }> = [
   { id: "timer", label: "POMODORO TIMER" },
   { id: "notes", label: "NOTES & SCRATCHPAD" },
-  { id: "action_plans", label: "ACTION PLANS" },
+  { id: "projects", label: "PROJECTS" },
   { id: "chat", label: "AI AGENT CHAT" },
   { id: "calendar", label: "CALENDAR SCHEDULE" },
   { id: "goals", label: "GOALS & OBJECTIVES" },
@@ -37,13 +37,15 @@ export const HomeView: React.FC = () => {
   // Top half / Single view (Default: Pomodoro Timer)
   const [topView, setTopView] = useState<NavViewId>(() => {
     const saved = localStorage.getItem("focushud_home_top_view");
+    if (saved === "action_plans") return "projects";
     return (saved as NavViewId) || "timer";
   });
 
-  // Bottom half view (Default: Action Plans)
+  // Bottom half view (Default: Projects)
   const [bottomView, setBottomView] = useState<NavViewId>(() => {
     const saved = localStorage.getItem("focushud_home_bottom_view");
-    return (saved as NavViewId) || "action_plans";
+    if (saved === "action_plans") return "projects";
+    return (saved as NavViewId) || "projects";
   });
 
   const handleToggleLayoutMode = () => {
@@ -72,8 +74,8 @@ export const HomeView: React.FC = () => {
         );
       case "notes":
         return <NotesView isCompact={isCompact} />;
-      case "action_plans":
-        return <ActionPlansView show3D={false} isCompact={isCompact} />;
+      case "projects":
+        return <ProjectsView isCompact={isCompact} />;
       case "chat":
         return <ChatView isCompact={isCompact} />;
       case "calendar":

@@ -1,7 +1,7 @@
 use super::*;
 use crate::db::models::{
-    self, ActionPlan, Goal, LegacyActionPlanNode, LegacyGoalNode, LegacyStorageData,
-    LegacyTaskItem, Note, Task,
+    self, Goal, LegacyActionPlanNode, LegacyGoalNode, LegacyStorageData, LegacyTaskItem, Note,
+    Project, Task,
 };
 use crate::db::queries;
 
@@ -113,6 +113,7 @@ fn test_goal_crud_and_nesting() {
     let parent_goal = Goal {
         id: "g1".into(),
         parent_id: None,
+        project_id: None,
         title: "Master Rust".into(),
         description: "Deep dive into systems programming".into(),
         status: "active".into(),
@@ -126,6 +127,7 @@ fn test_goal_crud_and_nesting() {
     let child_goal = Goal {
         id: "g1-1".into(),
         parent_id: Some("g1".into()),
+        project_id: None,
         title: "Async Rust".into(),
         description: "Tokio and concurrency".into(),
         status: "active".into(),
@@ -148,12 +150,30 @@ fn test_goal_crud_and_nesting() {
 }
 
 #[test]
-fn test_task_and_action_plan_linkages() {
+fn test_task_and_project_linkages() {
     let conn = init_memory_db().expect("init memory db failed");
+
+    let project = Project {
+        id: "proj_1".into(),
+        name: "Execution Steps".into(),
+        slug: "execution-steps".into(),
+        description: "1. Models\n2. Migrations\n3. Queries".into(),
+        folder_path: "".into(),
+        status: "active".into(),
+        color: Some("#00e5ff".into()),
+        created_at: 50,
+        updated_at: 50,
+        task_count: 0,
+        goal_count: 0,
+        note_count: 0,
+        artifact_count: 0,
+    };
+    queries::insert_project(&conn, &project).unwrap();
 
     let goal = Goal {
         id: "g_alpha".into(),
         parent_id: None,
+        project_id: Some("proj_1".into()),
         title: "Product Launch".into(),
         description: "".into(),
         status: "active".into(),
@@ -168,6 +188,7 @@ fn test_task_and_action_plan_linkages() {
         id: "t_core".into(),
         parent_id: None,
         goal_id: Some("g_alpha".into()),
+        project_id: Some("proj_1".into()),
         title: "Build SQLite Backend".into(),
         description: "Zero external dependencies".into(),
         status: "todo".into(),
@@ -180,26 +201,12 @@ fn test_task_and_action_plan_linkages() {
     };
     queries::upsert_task(&conn, &task).unwrap();
 
-    let plan = ActionPlan {
-        id: "ap_1".into(),
-        parent_id: None,
-        goal_id: Some("g_alpha".into()),
-        task_id: Some("t_core".into()),
-        title: "Execution Steps".into(),
-        content: "1. Models\n2. Migrations\n3. Queries".into(),
-        status: "draft".into(),
-        sort_order: 0,
-        created_at: 300,
-        updated_at: 300,
-    };
-    queries::upsert_action_plan(&conn, &plan).unwrap();
-
     let note = Note {
         id: "n_scratch".into(),
         parent_id: None,
         goal_id: Some("g_alpha".into()),
         task_id: Some("t_core".into()),
-        action_plan_id: Some("ap_1".into()),
+        project_id: Some("proj_1".into()),
         calendar_event_id: None,
         title: "Design Notes".into(),
         content: "Remember to check WAL mode".into(),
@@ -215,13 +222,14 @@ fn test_task_and_action_plan_linkages() {
     let notes = queries::get_all_notes(&conn).unwrap();
     assert_eq!(notes.len(), 1);
     assert!(notes[0].is_pinned);
-    assert_eq!(notes[0].action_plan_id, Some("ap_1".into()));
+    assert_eq!(notes[0].project_id, Some("proj_1".into()));
 
     // Deleting goal sets goal_id to null on task (ON DELETE SET NULL)
     queries::delete_goal(&conn, "g_alpha").unwrap();
     let tasks = queries::get_all_tasks(&conn).unwrap();
     assert_eq!(tasks.len(), 1);
     assert_eq!(tasks[0].goal_id, None);
+    assert_eq!(tasks[0].project_id, Some("proj_1".into()));
 }
 
 #[test]
@@ -276,9 +284,10 @@ fn test_legacy_data_migration() {
     assert_eq!(tasks[0].goal_id, Some("old_g1".into()));
     assert_eq!(tasks[0].status, "done");
 
-    let plans = queries::get_all_action_plans(&conn).unwrap();
-    assert_eq!(plans.len(), 1);
-    assert_eq!(plans[0].title, "Legacy Plan");
+    let projects = queries::get_all_projects(&conn).unwrap();
+    assert_eq!(projects.len(), 1);
+    assert_eq!(projects[0].name, "Legacy Plan");
+    assert_eq!(projects[0].slug, "legacy-plan");
 }
 
 #[test]
@@ -290,6 +299,7 @@ fn test_sync_entities() {
             id: "t_sync_1".into(),
             parent_id: None,
             goal_id: None,
+            project_id: None,
             title: "Task 1".into(),
             description: "".into(),
             status: "todo".into(),
@@ -304,6 +314,7 @@ fn test_sync_entities() {
             id: "t_sync_2".into(),
             parent_id: None,
             goal_id: None,
+            project_id: None,
             title: "Task 2".into(),
             description: "".into(),
             status: "todo".into(),
@@ -325,6 +336,7 @@ fn test_sync_entities() {
             id: "t_sync_1".into(),
             parent_id: None,
             goal_id: None,
+            project_id: None,
             title: "Task 1 Updated".into(),
             description: "New description".into(),
             status: "done".into(),
@@ -339,6 +351,7 @@ fn test_sync_entities() {
             id: "t_sync_3".into(),
             parent_id: None,
             goal_id: None,
+            project_id: None,
             title: "Task 3".into(),
             description: "".into(),
             status: "todo".into(),
@@ -365,7 +378,7 @@ fn test_sync_entities() {
         parent_id: None,
         goal_id: None,
         task_id: None,
-        action_plan_id: None,
+        project_id: None,
         calendar_event_id: None,
         title: "Note 1".into(),
         content: "Content 1".into(),
@@ -387,7 +400,7 @@ fn test_sync_entities() {
             parent_id: None,
             goal_id: None,
             task_id: None,
-            action_plan_id: None,
+            project_id: None,
             calendar_event_id: None,
             title: "Note 1 Updated".into(),
             content: "Content Updated".into(),
@@ -403,7 +416,7 @@ fn test_sync_entities() {
             parent_id: None,
             goal_id: None,
             task_id: None,
-            action_plan_id: None,
+            project_id: None,
             calendar_event_id: None,
             title: "Note 2".into(),
             content: "Content 2".into(),

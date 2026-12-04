@@ -34,7 +34,7 @@ describe("View Registry", () => {
     expect(ids).toContain("goals");
     expect(ids).toContain("tasks");
     expect(ids).toContain("notes");
-    expect(ids).toContain("action_plans");
+    expect(ids).toContain("projects");
     expect(ids).toContain("timer");
     expect(ids).toContain("kanban");
   });

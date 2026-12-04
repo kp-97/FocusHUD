@@ -4,7 +4,7 @@ use rusqlite::{Connection, Result, params};
 
 pub fn get_all_notes(conn: &Connection) -> Result<Vec<Note>> {
     let mut stmt = conn.prepare(
-        "SELECT id, parent_id, goal_id, task_id, action_plan_id, title, content, is_pinned, sort_order, created_at, updated_at, calendar_event_id, file_path, relative_path
+        "SELECT id, parent_id, goal_id, task_id, project_id, title, content, is_pinned, sort_order, created_at, updated_at, calendar_event_id, file_path, relative_path
          FROM notes
          ORDER BY is_pinned DESC, sort_order ASC, updated_at DESC",
     )?;
@@ -16,7 +16,7 @@ pub fn get_all_notes(conn: &Connection) -> Result<Vec<Note>> {
             parent_id: row.get(1)?,
             goal_id: row.get(2)?,
             task_id: row.get(3)?,
-            action_plan_id: row.get(4)?,
+            project_id: row.get(4)?,
             title: row.get(5)?,
             content: row.get(6)?,
             is_pinned: is_pinned_int != 0,
@@ -47,13 +47,13 @@ pub fn upsert_note(conn: &Connection, note: &Note) -> Result<()> {
     let is_pinned_int = if note.is_pinned { 1 } else { 0 };
 
     conn.execute(
-        "INSERT INTO notes (id, parent_id, goal_id, task_id, action_plan_id, title, content, is_pinned, sort_order, created_at, updated_at, calendar_event_id, file_path, relative_path)
+        "INSERT INTO notes (id, parent_id, goal_id, task_id, project_id, title, content, is_pinned, sort_order, created_at, updated_at, calendar_event_id, file_path, relative_path)
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
          ON CONFLICT(id) DO UPDATE SET
             parent_id = excluded.parent_id,
             goal_id = excluded.goal_id,
             task_id = excluded.task_id,
-            action_plan_id = excluded.action_plan_id,
+            project_id = excluded.project_id,
             title = excluded.title,
             content = excluded.content,
             is_pinned = excluded.is_pinned,
@@ -67,7 +67,7 @@ pub fn upsert_note(conn: &Connection, note: &Note) -> Result<()> {
             note.parent_id,
             note.goal_id,
             note.task_id,
-            note.action_plan_id,
+            note.project_id,
             note.title,
             note.content,
             is_pinned_int,
@@ -115,13 +115,13 @@ pub fn sync_notes(conn: &mut Connection, notes: &[Note]) -> Result<()> {
         };
         let is_pinned_int = if note.is_pinned { 1 } else { 0 };
         tx.execute(
-            "INSERT INTO notes (id, parent_id, goal_id, task_id, action_plan_id, title, content, is_pinned, sort_order, created_at, updated_at, calendar_event_id, file_path, relative_path)
+            "INSERT INTO notes (id, parent_id, goal_id, task_id, project_id, title, content, is_pinned, sort_order, created_at, updated_at, calendar_event_id, file_path, relative_path)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)
              ON CONFLICT(id) DO UPDATE SET
                 parent_id = excluded.parent_id,
                 goal_id = excluded.goal_id,
                 task_id = excluded.task_id,
-                action_plan_id = excluded.action_plan_id,
+                project_id = excluded.project_id,
                 title = excluded.title,
                 content = excluded.content,
                 is_pinned = excluded.is_pinned,
@@ -135,7 +135,7 @@ pub fn sync_notes(conn: &mut Connection, notes: &[Note]) -> Result<()> {
                 note.parent_id,
                 note.goal_id,
                 note.task_id,
-                note.action_plan_id,
+                note.project_id,
                 note.title,
                 note.content,
                 is_pinned_int,

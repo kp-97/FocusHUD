@@ -25,6 +25,10 @@ pub fn run_migrations(conn: &mut Connection) -> Result<()> {
         apply_migration_v5(conn)?;
     }
 
+    if version < 6 {
+        apply_migration_v6(conn)?;
+    }
+
     Ok(())
 }
 
@@ -254,4 +258,246 @@ fn apply_migration_v5(conn: &mut Connection) -> Result<()> {
     tx.execute("PRAGMA user_version = 5;", [])?;
     tx.commit()?;
     Ok(())
+}
+
+fn table_exists(conn: &Connection, table_name: &str) -> Result<bool> {
+    let count: i64 = conn.query_row(
+        "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name=?1;",
+        [table_name],
+        |row| row.get(0),
+    )?;
+    Ok(count > 0)
+}
+
+fn column_exists(conn: &Connection, table_name: &str, column_name: &str) -> Result<bool> {
+    if !table_exists(conn, table_name)? {
+        return Ok(false);
+    }
+    let pragma = format!("PRAGMA table_info({table_name});");
+    let mut stmt = conn.prepare(&pragma)?;
+    let columns = stmt.query_map([], |row| row.get::<_, String>(1))?;
+    for col in columns {
+        if col? == column_name {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+fn slugify_migration_name(name: &str) -> String {
+    let mut slug = String::new();
+    let mut last_dash = false;
+    for ch in name.chars() {
+        if ch.is_ascii_alphanumeric() {
+            slug.push(ch.to_ascii_lowercase());
+            last_dash = false;
+        } else if !last_dash && !slug.is_empty() {
+            slug.push('-');
+            last_dash = true;
+        }
+    }
+    let trimmed = slug.trim_matches('-').to_string();
+    if trimmed.is_empty() {
+        "project".to_string()
+    } else {
+        trimmed
+    }
+}
+
+fn apply_migration_v6(conn: &mut Connection) -> Result<()> {
+    let has_goals = table_exists(conn, "goals")?;
+    let goals_has_project_id = column_exists(conn, "goals", "project_id")?;
+    let has_tasks = table_exists(conn, "tasks")?;
+    let tasks_has_project_id = column_exists(conn, "tasks", "project_id")?;
+    let has_notes = table_exists(conn, "notes")?;
+    let notes_has_project_id = column_exists(conn, "notes", "project_id")?;
+    let notes_has_action_plan_id = column_exists(conn, "notes", "action_plan_id")?;
+    let has_action_plans = table_exists(conn, "action_plans")?;
+
+    // Disable foreign keys outside transaction while rebuilding notes and dropping action_plans
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+
+    let migration_result: Result<()> = (|| {
+        let tx = conn.transaction()?;
+
+        tx.execute_batch(
+            r#"
+            CREATE TABLE IF NOT EXISTS projects (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                slug TEXT UNIQUE NOT NULL,
+                description TEXT NOT NULL DEFAULT '',
+                folder_path TEXT NOT NULL DEFAULT '',
+                status TEXT NOT NULL DEFAULT 'active',
+                color TEXT,
+                created_at INTEGER NOT NULL,
+                updated_at INTEGER NOT NULL
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_projects_slug ON projects(slug);
+            CREATE INDEX IF NOT EXISTS idx_projects_status ON projects(status);
+            "#,
+        )?;
+
+        if has_goals && !goals_has_project_id {
+            tx.execute(
+                "ALTER TABLE goals ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;",
+                [],
+            )?;
+            tx.execute(
+                "CREATE INDEX IF NOT EXISTS idx_goals_project ON goals(project_id);",
+                [],
+            )?;
+        }
+
+        if has_tasks && !tasks_has_project_id {
+            tx.execute(
+                "ALTER TABLE tasks ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;",
+                [],
+            )?;
+            tx.execute(
+                "CREATE INDEX IF NOT EXISTS idx_tasks_project ON tasks(project_id);",
+                [],
+            )?;
+        }
+
+        if has_action_plans {
+            let mut legacy_plans: Vec<(String, String, String, String, i64, i64)> = Vec::new();
+            {
+                let mut stmt = tx.prepare(
+                    "SELECT id, title, content, status, created_at, updated_at
+                     FROM action_plans
+                     WHERE parent_id IS NULL
+                     ORDER BY sort_order ASC, created_at ASC",
+                )?;
+                let rows = stmt.query_map([], |row| {
+                    Ok((
+                        row.get(0)?,
+                        row.get(1)?,
+                        row.get(2)?,
+                        row.get(3)?,
+                        row.get(4)?,
+                        row.get(5)?,
+                    ))
+                })?;
+                for row in rows {
+                    legacy_plans.push(row?);
+                }
+            }
+
+            let mut used_slugs = std::collections::HashSet::<String>::new();
+            for (id, title, content, status, created_at, updated_at) in legacy_plans {
+                let base_slug = slugify_migration_name(&title);
+                let mut slug = base_slug.clone();
+                let mut suffix = 2;
+                while used_slugs.contains(&slug) {
+                    slug = format!("{base_slug}-{suffix}");
+                    suffix += 1;
+                }
+                used_slugs.insert(slug.clone());
+
+                let mapped_status = if status == "completed" {
+                    "completed"
+                } else {
+                    "active"
+                };
+
+                tx.execute(
+                    "INSERT OR IGNORE INTO projects (id, name, slug, description, folder_path, status, color, created_at, updated_at)
+                     VALUES (?1, ?2, ?3, ?4, '', ?5, '#00e5ff', ?6, ?7)",
+                    rusqlite::params![id, title, slug, content, mapped_status, created_at, updated_at],
+                )?;
+            }
+        }
+
+        if has_notes {
+            if notes_has_action_plan_id {
+                // Rebuild notes table to drop the deprecated action_plan_id FK and add project_id FK
+                tx.execute_batch(
+                    r#"
+                    CREATE TABLE notes_new (
+                        id TEXT PRIMARY KEY,
+                        parent_id TEXT REFERENCES notes(id) ON DELETE CASCADE,
+                        goal_id TEXT REFERENCES goals(id) ON DELETE SET NULL,
+                        task_id TEXT REFERENCES tasks(id) ON DELETE SET NULL,
+                        project_id TEXT REFERENCES projects(id) ON DELETE SET NULL,
+                        title TEXT NOT NULL DEFAULT '',
+                        content TEXT NOT NULL DEFAULT '',
+                        is_pinned INTEGER NOT NULL DEFAULT 0,
+                        sort_order INTEGER NOT NULL DEFAULT 0,
+                        created_at INTEGER NOT NULL,
+                        updated_at INTEGER NOT NULL,
+                        calendar_event_id TEXT REFERENCES calendar_events(id) ON DELETE SET NULL,
+                        file_path TEXT,
+                        relative_path TEXT
+                    );
+
+                    INSERT INTO notes_new (
+                        id, parent_id, goal_id, task_id, project_id, title, content,
+                        is_pinned, sort_order, created_at, updated_at,
+                        calendar_event_id, file_path, relative_path
+                    )
+                    SELECT
+                        id,
+                        parent_id,
+                        goal_id,
+                        task_id,
+                        CASE
+                            WHEN action_plan_id IS NOT NULL AND action_plan_id IN (SELECT id FROM projects)
+                            THEN action_plan_id
+                            ELSE NULL
+                        END,
+                        title,
+                        content,
+                        is_pinned,
+                        sort_order,
+                        created_at,
+                        updated_at,
+                        calendar_event_id,
+                        file_path,
+                        relative_path
+                    FROM notes;
+
+                    DROP TABLE notes;
+                    ALTER TABLE notes_new RENAME TO notes;
+
+                    CREATE INDEX IF NOT EXISTS idx_notes_parent ON notes(parent_id);
+                    CREATE INDEX IF NOT EXISTS idx_notes_goal ON notes(goal_id);
+                    CREATE INDEX IF NOT EXISTS idx_notes_task ON notes(task_id);
+                    CREATE INDEX IF NOT EXISTS idx_notes_project ON notes(project_id);
+                    CREATE INDEX IF NOT EXISTS idx_notes_pinned ON notes(is_pinned DESC, updated_at DESC);
+                    CREATE INDEX IF NOT EXISTS idx_notes_calendar_event ON notes(calendar_event_id);
+                    CREATE INDEX IF NOT EXISTS idx_notes_rel_path ON notes(relative_path);
+                    "#,
+                )?;
+            } else if !notes_has_project_id {
+                tx.execute(
+                    "ALTER TABLE notes ADD COLUMN project_id TEXT REFERENCES projects(id) ON DELETE SET NULL;",
+                    [],
+                )?;
+                tx.execute(
+                    "CREATE INDEX IF NOT EXISTS idx_notes_project ON notes(project_id);",
+                    [],
+                )?;
+            }
+        }
+
+        if has_action_plans {
+            tx.execute_batch(
+                r#"
+                DROP INDEX IF EXISTS idx_plans_parent;
+                DROP INDEX IF EXISTS idx_plans_goal;
+                DROP INDEX IF EXISTS idx_plans_task;
+                DROP TABLE IF EXISTS action_plans;
+                "#,
+            )?;
+        }
+
+        tx.execute("PRAGMA user_version = 6;", [])?;
+        tx.commit()?;
+        Ok(())
+    })();
+
+    let _ = conn.execute_batch("PRAGMA foreign_keys = ON;");
+    migration_result
 }

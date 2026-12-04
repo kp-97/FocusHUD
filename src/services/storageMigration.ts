@@ -58,12 +58,11 @@ export async function runLegacyStorageMigrationIfNeeded(): Promise<boolean> {
     ) {
       await migrateLegacyStorage(payload);
     } else {
-      // Clean launch: seed default goals, tasks, and action plans into SQLite
-      const { DEFAULT_GOALS, DEFAULT_TASKS, DEFAULT_ACTION_PLANS } = await import("../stores/layoutStore");
+      // Clean launch: seed default goals and tasks into SQLite
+      const { DEFAULT_GOALS, DEFAULT_TASKS } = await import("../stores/layoutStore");
       await migrateLegacyStorage({
         goals: DEFAULT_GOALS as unknown as LegacyGoalNode[],
         tasks: DEFAULT_TASKS as unknown as LegacyTaskItem[],
-        actionPlans: DEFAULT_ACTION_PLANS as unknown as LegacyActionPlanNode[],
       });
     }
 

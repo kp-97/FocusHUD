@@ -2,38 +2,38 @@ import React, { useState, useEffect, useRef } from "react";
 import {
   Target,
   CheckSquare,
-  Workflow,
+  FolderKanban,
   Sparkles,
   ChevronDown,
 } from "lucide-react";
-import { GoalNode, TaskItem, ActionPlanNode } from "../../../types/hud";
-import { loadGoals, loadTasks, loadActionPlans } from "../../../stores/layoutStore";
-import { fetchGoals, fetchTasks, fetchActionPlans, isTauriEnvironment } from "../../../services/dbService";
-import { dbGoalsToTree, dbTasksToTree, dbActionPlansToTree } from "../../../services/dbAdapters";
+import { GoalNode, TaskItem, ProjectItem } from "../../../types/hud";
+import { loadGoals, loadTasks, loadProjects } from "../../../stores/layoutStore";
+import { fetchGoals, fetchTasks, fetchProjects, isTauriEnvironment } from "../../../services/dbService";
+import { dbGoalsToTree, dbTasksToTree, dbProjectsToApp } from "../../../services/dbAdapters";
 
 export interface NoteContextLinkerProps {
   goalId?: string | null;
   taskId?: string | null;
-  actionPlanId?: string | null;
+  projectId?: string | null;
   onChangeLink: (links: {
     goalId?: string | null;
     taskId?: string | null;
-    actionPlanId?: string | null;
+    projectId?: string | null;
   }) => void;
   goals?: GoalNode[];
   tasks?: TaskItem[];
-  actionPlans?: ActionPlanNode[];
+  projects?: ProjectItem[];
   className?: string;
 }
 
 export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
   goalId,
   taskId,
-  actionPlanId,
+  projectId,
   onChangeLink,
   goals: propGoals,
   tasks: propTasks,
-  actionPlans: propActionPlans,
+  projects: propProjects,
   className = "",
 }) => {
   const [isLinkDropdownOpen, setIsLinkDropdownOpen] = useState(false);
@@ -42,7 +42,7 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
   // Available context options to link note to
   const [goals, setGoals] = useState<GoalNode[]>(() => propGoals || loadGoals());
   const [tasks, setTasks] = useState<TaskItem[]>(() => propTasks || loadTasks());
-  const [actionPlans, setActionPlans] = useState<ActionPlanNode[]>(() => propActionPlans || loadActionPlans());
+  const [projects, setProjects] = useState<ProjectItem[]>(() => propProjects || loadProjects());
 
   // Update from props if provided
   useEffect(() => {
@@ -54,23 +54,23 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
   }, [propTasks]);
 
   useEffect(() => {
-    if (propActionPlans) setActionPlans(propActionPlans);
-  }, [propActionPlans]);
+    if (propProjects) setProjects(propProjects);
+  }, [propProjects]);
 
-  // Load goals, tasks, and action plans for contextual linking if running in Tauri
+  // Load goals, tasks, and projects for contextual linking if running in Tauri
   useEffect(() => {
-    if (!propGoals && !propTasks && !propActionPlans && isTauriEnvironment()) {
+    if (!propGoals && !propTasks && !propProjects && isTauriEnvironment()) {
       fetchGoals().then((g) => {
         if (g.length > 0) setGoals(dbGoalsToTree(g));
       });
       fetchTasks().then((t) => {
         if (t.length > 0) setTasks(dbTasksToTree(t));
       });
-      fetchActionPlans().then((ap) => {
-        if (ap.length > 0) setActionPlans(dbActionPlansToTree(ap));
+      fetchProjects().then((p) => {
+        if (p.length > 0) setProjects(dbProjectsToApp(p));
       });
     }
-  }, [propGoals, propTasks, propActionPlans]);
+  }, [propGoals, propTasks, propProjects]);
 
   // Close context dropdown on outside click
   useEffect(() => {
@@ -109,29 +109,13 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
     return res;
   };
 
-  // Flatten action plans for selector
-  const flattenActionPlans = (
-    list: ActionPlanNode[],
-    depth = 0
-  ): Array<{ id: string; title: string; depth: number }> => {
-    const res: Array<{ id: string; title: string; depth: number }> = [];
-    for (const ap of list) {
-      res.push({ id: ap.id, title: ap.title, depth });
-      if (ap.children && ap.children.length > 0) {
-        res.push(...flattenActionPlans(ap.children, depth + 1));
-      }
-    }
-    return res;
-  };
-
   const allFlatGoals = flattenGoals(goals);
   const allFlatTasks = flattenTasks(tasks);
-  const allFlatPlans = flattenActionPlans(actionPlans);
 
   // Current linked name
   const linkedGoal = allFlatGoals.find((g) => g.id === goalId);
   const linkedTask = allFlatTasks.find((t) => t.id === taskId);
-  const linkedPlan = allFlatPlans.find((p) => p.id === actionPlanId);
+  const linkedProject = projects.find((p) => p.id === projectId);
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
@@ -155,11 +139,11 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
                 TASK: {linkedTask.title}
               </span>
             </>
-          ) : linkedPlan ? (
+          ) : linkedProject ? (
             <>
-              <Workflow className="w-3 h-3 text-purple-400" />
+              <FolderKanban className="w-3 h-3 text-purple-400" />
               <span className="text-purple-200 font-semibold truncate max-w-[200px]">
-                PLAN: {linkedPlan.title}
+                PROJECT: {linkedProject.name}
               </span>
             </>
           ) : (
@@ -172,11 +156,11 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
         </button>
 
         {/* Unlink button if linked */}
-        {(goalId || taskId || actionPlanId) && (
+        {(goalId || taskId || projectId) && (
           <button
             type="button"
             onClick={() =>
-              onChangeLink({ goalId: null, taskId: null, actionPlanId: null })
+              onChangeLink({ goalId: null, taskId: null, projectId: null })
             }
             title="Detach from Context (Make Standalone)"
             className="text-[9px] text-cyan-500/60 hover:text-cyan-300 underline cursor-pointer"
@@ -196,11 +180,11 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
           {/* Standalone Option */}
           <div
             onClick={() => {
-              onChangeLink({ goalId: null, taskId: null, actionPlanId: null });
+              onChangeLink({ goalId: null, taskId: null, projectId: null });
               setIsLinkDropdownOpen(false);
             }}
             className={`p-1.5 rounded flex items-center gap-1.5 cursor-pointer transition ${
-              !goalId && !taskId && !actionPlanId
+              !goalId && !taskId && !projectId
                 ? "bg-cyan-500/20 text-cyan-100 font-bold"
                 : "hover:bg-cyan-950/50 text-cyan-300"
             }`}
@@ -219,7 +203,7 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
                 <div
                   key={g.id}
                   onClick={() => {
-                    onChangeLink({ goalId: g.id, taskId: null, actionPlanId: null });
+                    onChangeLink({ goalId: g.id, taskId: null, projectId: null });
                     setIsLinkDropdownOpen(false);
                   }}
                   style={{ paddingLeft: `${g.depth * 8 + 6}px` }}
@@ -246,7 +230,7 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
                 <div
                   key={t.id}
                   onClick={() => {
-                    onChangeLink({ goalId: null, taskId: t.id, actionPlanId: null });
+                    onChangeLink({ goalId: null, taskId: t.id, projectId: null });
                     setIsLinkDropdownOpen(false);
                   }}
                   style={{ paddingLeft: `${t.depth * 8 + 6}px` }}
@@ -263,28 +247,27 @@ export const NoteContextLinker: React.FC<NoteContextLinkerProps> = ({
             </div>
           )}
 
-          {/* Action Plans */}
-          {allFlatPlans.length > 0 && (
+          {/* Projects */}
+          {projects.length > 0 && (
             <div>
               <div className="text-[9px] text-purple-500/50 uppercase px-1.5 pt-1">
-                Action Plans
+                Projects
               </div>
-              {allFlatPlans.map((ap) => (
+              {projects.map((p) => (
                 <div
-                  key={ap.id}
+                  key={p.id}
                   onClick={() => {
-                    onChangeLink({ goalId: null, taskId: null, actionPlanId: ap.id });
+                    onChangeLink({ goalId: null, taskId: null, projectId: p.id });
                     setIsLinkDropdownOpen(false);
                   }}
-                  style={{ paddingLeft: `${ap.depth * 8 + 6}px` }}
-                  className={`p-1 rounded flex items-center gap-1.5 cursor-pointer transition truncate ${
-                    actionPlanId === ap.id
+                  className={`p-1 pl-1.5 rounded flex items-center gap-1.5 cursor-pointer transition truncate ${
+                    projectId === p.id
                       ? "bg-purple-500/20 text-purple-100 font-bold"
                       : "hover:bg-purple-950/50 text-purple-300"
                   }`}
                 >
-                  <Workflow className="w-3 h-3 text-purple-400 shrink-0" />
-                  <span className="truncate">{ap.title}</span>
+                  <FolderKanban className="w-3 h-3 text-purple-400 shrink-0" />
+                  <span className="truncate">{p.name}</span>
                 </div>
               ))}
             </div>
