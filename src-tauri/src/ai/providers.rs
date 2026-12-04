@@ -2,8 +2,10 @@ use crate::ai::models::{
     ChatCompletionRequest, normalize_ollama_chat_endpoint, normalize_openai_chat_endpoint,
 };
 use crate::ai::streaming::{
-    PendingTool, clear_cancelled_stream, convert_message_param_to_json, convert_tools, emit_done,
-    emit_error, emit_text, emit_tool_call, flush_pending_tools, is_stream_cancelled,
+    PendingTool, clear_cancelled_stream, convert_message_param_to_json, convert_tools,
+    convert_tools_anthropic, convert_tools_gemini, emit_done, emit_error, emit_text,
+    emit_tool_call, flush_pending_tools, is_stream_cancelled, process_anthropic_event,
+    process_gemini_parts,
 };
 use futures_util::StreamExt;
 use reqwest::Client;
@@ -185,6 +187,11 @@ async fn stream_anthropic(
     if let Some(sys) = &request.system_prompt {
         payload["system"] = json!(sys);
     }
+    if let Some(tools) = &request.tools {
+        if !tools.is_empty() {
+            payload["tools"] = json!(convert_tools_anthropic(tools));
+        }
+    }
 
     let mut req_builder = client
         .post(&endpoint)
@@ -212,6 +219,8 @@ async fn stream_anthropic(
 
     let mut stream = res.bytes_stream();
     let mut buffer = String::new();
+    let mut pending_tools: std::collections::BTreeMap<usize, PendingTool> =
+        std::collections::BTreeMap::new();
 
     while let Some(chunk) = stream.next().await {
         if is_stream_cancelled(&request.session_id) {
@@ -226,12 +235,7 @@ async fn stream_anthropic(
 
             if let Some(data_str) = line.strip_prefix("data: ") {
                 if let Ok(v) = serde_json::from_str::<Value>(data_str) {
-                    if v["type"] == "content_block_delta" {
-                        if let Some(text) = v["delta"]["text"].as_str() {
-                            emit_text(app, &request.session_id, text);
-                        }
-                    } else if v["type"] == "message_stop" {
-                        emit_done(app, &request.session_id);
+                    if process_anthropic_event(app, &request.session_id, &v, &mut pending_tools) {
                         return Ok(());
                     }
                 }
@@ -239,6 +243,7 @@ async fn stream_anthropic(
         }
     }
 
+    flush_pending_tools(app, &request.session_id, &mut pending_tools);
     emit_done(app, &request.session_id);
     Ok(())
 }
@@ -283,6 +288,11 @@ async fn stream_gemini(
             "parts": [{ "text": sys }]
         });
     }
+    if let Some(tools) = &request.tools {
+        if !tools.is_empty() {
+            payload["tools"] = json!(convert_tools_gemini(tools));
+        }
+    }
 
     let res = client
         .post(&endpoint)
@@ -320,11 +330,7 @@ async fn stream_gemini(
                     if let Some(candidates) = v["candidates"].as_array() {
                         if let Some(first) = candidates.first() {
                             if let Some(parts) = first["content"]["parts"].as_array() {
-                                for part in parts {
-                                    if let Some(text) = part["text"].as_str() {
-                                        emit_text(app, &request.session_id, text);
-                                    }
-                                }
+                                process_gemini_parts(app, &request.session_id, parts);
                             }
                         }
                     }
