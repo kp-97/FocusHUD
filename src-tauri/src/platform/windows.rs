@@ -46,7 +46,7 @@ pub fn configure_dock_windows(app: &tauri::AppHandle) {
         orig_work.right = rc_monitor.right;
 
         crate::monitor::init_original_work_area(orig_work);
-        crate::monitor::spawn_watchdog(orig_work);
+        crate::watchdog::spawn_watchdog(orig_work);
 
         if let Some(snap_win) = app.get_webview_window("snap-overlay") {
             if let Ok(hwnd) = snap_win.hwnd() {
@@ -453,21 +453,21 @@ pub fn check_accessibility_permissions() -> bool {
 }
 
 pub fn signal_watchdog_clean_exit() {
-    crate::monitor::signal_watchdog_clean_exit();
+    crate::watchdog::signal_watchdog_clean_exit();
 }
 
 pub fn spawn_watchdog(orig: windows_sys::Win32::Foundation::RECT) {
-    crate::monitor::spawn_watchdog(orig);
+    crate::watchdog::spawn_watchdog(orig);
 }
 
 pub fn run_watchdog(pid: u32, left: i32, top: i32, right: i32, bottom: i32) {
-    crate::monitor::run_watchdog(pid, left, top, right, bottom);
+    crate::watchdog::run_watchdog(pid, left, top, right, bottom);
 }
 
 pub fn init_console_ctrl_handler() {
-    crate::monitor::init_console_ctrl_handler();
+    crate::watchdog::init_console_ctrl_handler();
 }
 
 pub fn parse_watchdog_args(args: &[String]) -> Option<(u32, i32, i32, i32, i32)> {
-    crate::monitor::parse_watchdog_args(args)
+    crate::watchdog::parse_watchdog_args(args)
 }

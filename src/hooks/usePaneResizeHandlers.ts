@@ -12,7 +12,7 @@ import {
   broadcastLayoutAction,
 } from "../stores/layoutStore";
 import type { WindowModeState } from "../types/hud";
-import type { DockWindowType } from "./useDockLayout";
+import type { DockWindowType } from "./dockLayoutTypes";
 
 export interface PaneResizeHandlersParams {
   leftWidth: number;
