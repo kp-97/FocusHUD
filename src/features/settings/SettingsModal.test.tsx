@@ -30,12 +30,22 @@ describe("SettingsModal component", () => {
       screen.getByRole("heading", { name: /HUD PREFERENCES & SETTINGS/i })
     ).toBeInTheDocument();
     expect(screen.getByText(/NAVIGATION VIEWS & ORDERING/i)).toBeInTheDocument();
+    expect(screen.getByText(/SPLIT MODE \(ADVANCED\)/i)).toBeInTheDocument();
+    // Split-mode-only sections and Limits tab are hidden by default
+    expect(screen.queryByText(/MAXIMUM PANE WIDTH LIMITS/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/PANE SIZING & MEMORY/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^LIMITS$/i })).not.toBeInTheDocument();
+
+    // Enabling Split Mode reveals Limits tab and split-mode sections
+    fireEvent.click(screen.getByRole("checkbox", { name: /Enable Split Mode/i }));
+    expect(screen.getByRole("button", { name: /^LIMITS$/i })).toBeInTheDocument();
     expect(screen.getByText(/MAXIMUM PANE WIDTH LIMITS/i)).toBeInTheDocument();
     expect(screen.getByText(/PANE SIZING & MEMORY/i)).toBeInTheDocument();
   });
 
   it("resets remembered widths to defaults when clicking Reset Widths button", () => {
     const handleReset = vi.fn();
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     store.setRememberedLeftWidth(450);
     store.setRememberedRightWidth(420);
 
@@ -115,6 +125,7 @@ describe("SettingsModal component", () => {
   });
 
   it("adjusts max pane widths and applies limits", () => {
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     render(<SettingsModal isOpen={true} onClose={vi.fn()} />);
 
     const leftInput = screen.getByLabelText(/Left Pane Max Width$/i);

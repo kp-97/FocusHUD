@@ -10,6 +10,7 @@ export interface LeftRailHeaderProps {
   menuBtnRef: React.RefObject<HTMLButtonElement | null>;
   windowState?: WindowModeState;
   isJoinedMode?: boolean;
+  splitModeEnabled?: boolean;
   onClickFullscreen?: () => void;
   onClickExitFullscreen?: () => void;
   onClickSplit?: () => void;
@@ -23,6 +24,7 @@ export const LeftRailHeader: React.FC<LeftRailHeaderProps> = ({
   menuBtnRef,
   windowState,
   isJoinedMode,
+  splitModeEnabled = false,
   onClickFullscreen,
   onClickExitFullscreen,
   onClickSplit,
@@ -85,41 +87,43 @@ export const LeftRailHeader: React.FC<LeftRailHeaderProps> = ({
         </button>
       </Tooltip>
 
-      {/* Split / Join (fixed directly underneath Fullscreen / Exit Fullscreen) */}
-      <Tooltip
-        content={
-          isJoinedMode || (windowState && windowState !== "split")
-            ? "Split Mode"
-            : "Join Mode"
-        }
-        side="right"
-        theme="cyan"
-      >
-        <button
-          onClick={
+      {/* Split / Join (fixed directly underneath Fullscreen / Exit Fullscreen, only when Split Mode is enabled) */}
+      {splitModeEnabled && (
+        <Tooltip
+          content={
             isJoinedMode || (windowState && windowState !== "split")
-              ? onClickSplit
-              : onClickJoin
+              ? "Split Mode"
+              : "Join Mode"
           }
-          data-testid={
-            isJoinedMode || (windowState && windowState !== "split")
-              ? "window-btn-split"
-              : "window-btn-join"
-          }
-          aria-label={
-            isJoinedMode || (windowState && windowState !== "split")
-              ? "Split FocusHUD"
-              : "Join FocusHUD"
-          }
-          className="w-8 h-8 flex items-center justify-center rounded text-cyan-400/70 hover:text-cyan-200 hover:bg-cyan-500/10 hover:scale-110 transition cursor-pointer"
+          side="right"
+          theme="cyan"
         >
-          {isJoinedMode || (windowState && windowState !== "split") ? (
-            <Columns2 className="w-4 h-4" />
-          ) : (
-            <Combine className="w-4 h-4" />
-          )}
-        </button>
-      </Tooltip>
+          <button
+            onClick={
+              isJoinedMode || (windowState && windowState !== "split")
+                ? onClickSplit
+                : onClickJoin
+            }
+            data-testid={
+              isJoinedMode || (windowState && windowState !== "split")
+                ? "window-btn-split"
+                : "window-btn-join"
+            }
+            aria-label={
+              isJoinedMode || (windowState && windowState !== "split")
+                ? "Split FocusHUD"
+                : "Join FocusHUD"
+            }
+            className="w-8 h-8 flex items-center justify-center rounded text-cyan-400/70 hover:text-cyan-200 hover:bg-cyan-500/10 hover:scale-110 transition cursor-pointer"
+          >
+            {isJoinedMode || (windowState && windowState !== "split") ? (
+              <Columns2 className="w-4 h-4" />
+            ) : (
+              <Combine className="w-4 h-4" />
+            )}
+          </button>
+        </Tooltip>
+      )}
     </div>
   );
 };

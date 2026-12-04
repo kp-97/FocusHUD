@@ -356,6 +356,7 @@ export const RightSidebarCompactRail: React.FC<RightSidebarCompactRailProps> = (
           <RailWindowControls
             effectiveIsMaximised={effectiveIsMaximised}
             effectiveIsFullscreen={effectiveIsFullscreen}
+            isJoinedMode={effectiveIsJoined}
             onClickRestoreDown={onClickRestoreDown}
             onClickMaximise={onClickMaximise}
             onToggleMaximizeApp={onToggleMaximizeApp}

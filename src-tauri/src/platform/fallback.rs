@@ -27,8 +27,8 @@ pub fn get_screen_metrics(app: &tauri::AppHandle) -> Result<ScreenMetrics, Strin
     }
 }
 
-pub fn configure_dock_windows(app: &tauri::AppHandle) {
-    let _ = set_window_state(app, "maximised");
+pub fn configure_dock_windows(app: &tauri::AppHandle, boot_state: &str) {
+    let _ = set_window_state(app, boot_state);
 }
 
 pub fn configure_settings_window(_window: &tauri::WebviewWindow) {}
@@ -100,6 +100,16 @@ pub fn set_window_state(app: &tauri::AppHandle, state: &str) -> Result<(), Strin
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+pub fn minimize_to_taskbar(app: &tauri::AppHandle) -> Result<(), String> {
+    #[allow(unused_imports)]
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_skip_taskbar(false);
+        let _ = w.minimize();
     }
     Ok(())
 }

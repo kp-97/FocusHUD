@@ -12,6 +12,34 @@ pub fn set_window_state(app: tauri::AppHandle, state: String) -> Result<(), Stri
 }
 
 #[tauri::command]
+pub fn minimize_to_taskbar(app: tauri::AppHandle) -> Result<(), String> {
+    platform::minimize_to_taskbar(&app)
+}
+
+#[tauri::command]
+pub fn get_split_mode_settings(
+    db: tauri::State<'_, crate::db::DbState>,
+) -> Result<crate::db::queries::settings::SplitModeSettings, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    Ok(crate::db::queries::settings::get_split_mode_settings_from_conn(&conn))
+}
+
+#[tauri::command]
+pub fn set_split_mode_settings(
+    db: tauri::State<'_, crate::db::DbState>,
+    split_mode_enabled: bool,
+    startup_window_mode: String,
+) -> Result<crate::db::queries::settings::SplitModeSettings, String> {
+    let conn = db.0.lock().map_err(|e| e.to_string())?;
+    crate::db::queries::settings::save_split_mode_settings_to_conn(
+        &conn,
+        split_mode_enabled,
+        &startup_window_mode,
+    )
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
 pub fn get_snap_overlay_state() -> Result<crate::snap::SnapOverlayState, String> {
     Ok(crate::snap::get_snap_overlay_state_snapshot())
 }

@@ -38,7 +38,7 @@ pub fn get_screen_metrics(_app: &tauri::AppHandle) -> Result<ScreenMetrics, Stri
     }
 }
 
-pub fn configure_dock_windows(app: &tauri::AppHandle) {
+pub fn configure_dock_windows(app: &tauri::AppHandle, boot_state: &str) {
     unsafe {
         let (rc_monitor, rc_work) = crate::monitor::get_primary_monitor_rects();
         let mut orig_work = rc_work;
@@ -55,10 +55,6 @@ pub fn configure_dock_windows(app: &tauri::AppHandle) {
             }
         }
 
-        let mon_w = (rc_monitor.right - rc_monitor.left) as f64;
-        let mon_h = (rc_monitor.bottom - rc_monitor.top) as f64;
-        let is_ultrawide = mon_h > 0.0 && (mon_w / mon_h) > (16.0 / 9.0 + 0.01);
-        let boot_state = if is_ultrawide { "split" } else { "maximised" };
         let _ = set_window_state(app, boot_state);
     }
 }
@@ -369,6 +365,22 @@ pub fn set_window_state(app: &tauri::AppHandle, state: &str) -> Result<(), Strin
             update_dock_work_area(app, l_w, r_w, true);
         }
         _ => {}
+    }
+    Ok(())
+}
+
+pub fn minimize_to_taskbar(app: &tauri::AppHandle) -> Result<(), String> {
+    crate::snap::hide_snap_overlay();
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_skip_taskbar(false);
+        if let Ok(hwnd) = w.hwnd() {
+            unsafe {
+                use windows_sys::Win32::UI::WindowsAndMessaging::{SW_MINIMIZE, ShowWindow};
+                ShowWindow(hwnd.0 as _, SW_MINIMIZE);
+            }
+        } else {
+            let _ = w.minimize();
+        }
     }
     Ok(())
 }
