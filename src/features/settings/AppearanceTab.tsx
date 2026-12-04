@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Sliders, RotateCcw, Check, Palette, Monitor, Moon, Sun } from "lucide-react";
 import {
   DEFAULT_LEFT_WIDTH,
@@ -11,19 +11,26 @@ import {
   setCustomDefaultRightWidth,
   getPanesReserveZones,
   setPanesReserveZones,
+  getSplitModeEnabled,
+  subscribeLayoutAction,
 } from "../../stores/layoutStore";
 import { useTheme, THEME_LIST } from "../../stores/themeStore";
 import { setPanesReserveZonesMode } from "../../services/tauriBridge";
 import { TypographySection } from "./TypographySection";
+import { SplitModeSettingsSection } from "./SplitModeSettingsSection";
 
 interface AppearanceTabProps {
   onResetDefaults: () => void;
   resetSuccess: boolean;
+  splitModeEnabled?: boolean;
+  onSplitModeEnabledChange?: (enabled: boolean) => void;
 }
 
 export const AppearanceTab: React.FC<AppearanceTabProps> = ({
   onResetDefaults,
   resetSuccess,
+  splitModeEnabled: controlledSplitModeEnabled,
+  onSplitModeEnabledChange,
 }) => {
   const { theme, effectiveTheme, autoSync, setTheme, setAutoSync } = useTheme();
 
@@ -32,6 +39,20 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
   const [rememberWidths, setRememberWidths] = useState<boolean>(() => getRememberPaneWidths());
   const [defaultLeft, setDefaultLeft] = useState<number>(() => getCustomDefaultLeftWidth());
   const [defaultRight, setDefaultRight] = useState<number>(() => getCustomDefaultRightWidth());
+  const [localSplitModeEnabled, setLocalSplitModeEnabled] = useState<boolean>(() =>
+    getSplitModeEnabled()
+  );
+
+  const splitModeEnabled = controlledSplitModeEnabled ?? localSplitModeEnabled;
+
+  useEffect(() => {
+    const unsub = subscribeLayoutAction((action) => {
+      if (action.type === "SET_SPLIT_MODE_SETTINGS") {
+        setLocalSplitModeEnabled(action.splitModeEnabled);
+      }
+    });
+    return () => unsub();
+  }, []);
 
   const darkThemes = THEME_LIST.filter((t) => t.category === "dark");
   const lightThemes = THEME_LIST.filter((t) => t.category === "light");
@@ -247,8 +268,20 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
       {/* TYPOGRAPHY & FONT SELECTION SECTION (Issue #92) */}
       <TypographySection />
 
-      {/* DESKTOP ZONES RESERVATION */}
-      <div className="bg-cyan-950/40 border border-cyan-500/20 rounded p-3 space-y-3">
+      {/* SPLIT MODE (ADVANCED) */}
+      <SplitModeSettingsSection
+        splitModeEnabled={splitModeEnabled}
+        onSplitModeEnabledChange={(enabled) => {
+          setLocalSplitModeEnabled(enabled);
+          onSplitModeEnabledChange?.(enabled);
+        }}
+      />
+
+      {/* SPLIT-MODE-ONLY LAYOUT SETTINGS */}
+      {splitModeEnabled && (
+        <>
+          {/* DESKTOP ZONES RESERVATION */}
+          <div className="bg-cyan-950/40 border border-cyan-500/20 rounded p-3 space-y-3">
         <div className="flex items-center justify-between text-cyan-300 font-bold uppercase tracking-wider">
           <span className="flex items-center gap-1.5">
             <Monitor className="w-3.5 h-3.5 text-cyan-400" />
@@ -399,6 +432,8 @@ export const AppearanceTab: React.FC<AppearanceTabProps> = ({
           </button>
         </div>
       </div>
+        </>
+      )}
     </div>
   );
 };

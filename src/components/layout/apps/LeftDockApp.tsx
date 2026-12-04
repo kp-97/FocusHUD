@@ -18,6 +18,7 @@ export const LeftDockApp: React.FC<DockAppProps> = ({ layout }) => {
     settingsTab,
     setIsSettingsOpen,
     handleToggleLeftPane,
+    splitModeEnabled,
     handleToggleRightPane,
     handleToggleBothPanes,
     handleLeftToggleCollapse,
@@ -55,6 +56,7 @@ export const LeftDockApp: React.FC<DockAppProps> = ({ layout }) => {
           isCompact={leftWidth < 220}
           isDockMode={true}
           isJoinedMode={false}
+          splitModeEnabled={splitModeEnabled}
           windowState="split"
           onToggleCollapse={handleLeftToggleCollapse}
           onToggleLeftPane={handleToggleLeftPane}

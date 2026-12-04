@@ -7,6 +7,7 @@ import * as tauriBridge from "../../../services/tauriBridge";
 vi.mock("../../../services/tauriBridge", () => ({
   exitApp: vi.fn(),
   minimizeToTray: vi.fn(),
+  minimizeToTaskbar: vi.fn(),
   restoreWorkArea: vi.fn(),
   getSystemDiagnostics: vi.fn().mockResolvedValue(null),
   setDockPopoutMode: vi.fn(),
@@ -479,5 +480,14 @@ describe("RightSidebar component", () => {
 
     const rail = container!.querySelector(".hud-panel.w-\\[52px\\]");
     expect(rail).toHaveClass("ml-auto");
+  });
+
+  it("minimizes to taskbar with updated aria-label when in Joint Mode", () => {
+    render(<RightSidebar width={68} activeNav="home" isJoinedMode={true} windowState="maximised" />);
+    const minBtn = screen.getByLabelText("Minimize FocusHUD");
+    expect(minBtn).toHaveAttribute("title", "Minimize FocusHUD");
+    fireEvent.click(minBtn);
+    expect(tauriBridge.minimizeToTaskbar).toHaveBeenCalledTimes(1);
+    expect(tauriBridge.minimizeToTray).not.toHaveBeenCalled();
   });
 });

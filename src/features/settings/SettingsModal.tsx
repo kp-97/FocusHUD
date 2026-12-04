@@ -12,6 +12,8 @@ import {
   getMaxLeftWidth,
   getMaxRightWidth,
   applyMaxPaneWidths,
+  getSplitModeEnabled,
+  subscribeLayoutAction,
 } from "../../stores/layoutStore";
 import type { NavItemConfig } from "../../types/navigation";
 import { ViewCustomizationTab } from "./ViewCustomizationTab";
@@ -46,6 +48,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const [navConfig, setNavConfig] = useState<NavItemConfig[]>(() => loadNavConfig());
   const [maxLeft, setMaxLeft] = useState<number>(() => getMaxLeftWidth());
   const [maxRight, setMaxRight] = useState<number>(() => getMaxRightWidth());
+  const [splitModeEnabled, setSplitModeEnabledState] = useState<boolean>(() =>
+    getSplitModeEnabled()
+  );
 
   const [position, setPosition] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [modalSize, setModalSize] = useState<{ width: number; height: number } | null>(null);
@@ -176,7 +181,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      setActiveTab(initialTab || "all");
+      const enabled = getSplitModeEnabled();
+      setSplitModeEnabledState(enabled);
+      setActiveTab(initialTab === "limits" && !enabled ? "all" : initialTab || "all");
       setResetSuccess(false);
       setNavResetSuccess(false);
       setLimitsApplied(false);
@@ -186,6 +193,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
       setPosition({ x: 0, y: 0 });
     }
   }, [isOpen, initialTab]);
+
+  useEffect(() => {
+    const unsub = subscribeLayoutAction((action) => {
+      if (action.type === "SET_SPLIT_MODE_SETTINGS") {
+        setSplitModeEnabledState(action.splitModeEnabled);
+        if (!action.splitModeEnabled) {
+          setActiveTab((prev) => (prev === "limits" ? "all" : prev));
+        }
+      }
+    });
+    return () => unsub();
+  }, []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -313,7 +332,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             { id: "appearance", label: "THEMES & PALETTE" },
             { id: "editor", label: "EDITOR & SPELLCHECK" },
             { id: "views", label: "VIEWS" },
-            { id: "limits", label: "LIMITS" },
+            ...(splitModeEnabled ? [{ id: "limits", label: "LIMITS" }] : []),
             { id: "updates", label: "UPDATES" },
           ].map((tab) => (
             <button
@@ -357,8 +376,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             />
           )}
 
-          {/* Pane Limits */}
-          {(activeTab === "all" || activeTab === "limits") && (
+          {/* Pane Limits (Split Mode only) */}
+          {splitModeEnabled && (activeTab === "all" || activeTab === "limits") && (
             <PaneLimitsTab
               maxLeft={maxLeft}
               maxRight={maxRight}
@@ -374,6 +393,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             <AppearanceTab
               onResetDefaults={handleResetDefaults}
               resetSuccess={resetSuccess}
+              splitModeEnabled={splitModeEnabled}
+              onSplitModeEnabledChange={(enabled) => {
+                setSplitModeEnabledState(enabled);
+                if (!enabled) {
+                  setActiveTab((prev) => (prev === "limits" ? "all" : prev));
+                }
+              }}
             />
           )}
 

@@ -9,6 +9,13 @@ import type {
   NavRailSide,
 } from "../types/navigation";
 import type { WindowModeState } from "../types/dock";
+import {
+  getSplitModeSettings as fetchSplitModeSettingsFromBackend,
+  setSplitModeSettings as persistSplitModeSettingsToBackend,
+  type StartupWindowMode,
+} from "../services/tauriBridge";
+
+export type { StartupWindowMode };
 
 // Re-export entity store for full backwards compatibility
 export * from "./entityStore";
@@ -153,6 +160,65 @@ export const setPanesReserveZones = (reserve: boolean) => {
   broadcastLayoutAction({ type: "SET_PANES_RESERVE_ZONES", reserve });
 };
 
+const SPLIT_MODE_ENABLED_KEY = "focushud_split_mode_enabled";
+const STARTUP_WINDOW_MODE_KEY = "focushud_startup_window_mode";
+
+export const getSplitModeEnabled = (): boolean => {
+  return localStorage.getItem(SPLIT_MODE_ENABLED_KEY) === "true";
+};
+
+export const getStartupWindowMode = (): StartupWindowMode => {
+  return localStorage.getItem(STARTUP_WINDOW_MODE_KEY) === "split" ? "split" : "joint";
+};
+
+export const setSplitModeEnabled = (enabled: boolean) => {
+  const startupWindowMode = getStartupWindowMode();
+  localStorage.setItem(SPLIT_MODE_ENABLED_KEY, String(enabled));
+  broadcastLayoutAction({
+    type: "SET_SPLIT_MODE_SETTINGS",
+    splitModeEnabled: enabled,
+    startupWindowMode,
+  });
+  if (typeof persistSplitModeSettingsToBackend === "function") {
+    void Promise.resolve(persistSplitModeSettingsToBackend(enabled, startupWindowMode)).catch(
+      () => {}
+    );
+  }
+};
+
+export const setStartupWindowMode = (mode: StartupWindowMode) => {
+  const normalized: StartupWindowMode = mode === "split" ? "split" : "joint";
+  const splitModeEnabled = getSplitModeEnabled();
+  localStorage.setItem(STARTUP_WINDOW_MODE_KEY, normalized);
+  broadcastLayoutAction({
+    type: "SET_SPLIT_MODE_SETTINGS",
+    splitModeEnabled,
+    startupWindowMode: normalized,
+  });
+  if (typeof persistSplitModeSettingsToBackend === "function") {
+    void Promise.resolve(persistSplitModeSettingsToBackend(splitModeEnabled, normalized)).catch(
+      () => {}
+    );
+  }
+};
+
+export const syncSplitModeSettingsFromBackend = async (): Promise<{
+  splitModeEnabled: boolean;
+  startupWindowMode: StartupWindowMode;
+} | null> => {
+  if (typeof fetchSplitModeSettingsFromBackend !== "function") return null;
+  const settings = await fetchSplitModeSettingsFromBackend();
+  if (!settings) return null;
+  const normalizedMode: StartupWindowMode =
+    settings.startupWindowMode === "split" ? "split" : "joint";
+  localStorage.setItem(SPLIT_MODE_ENABLED_KEY, String(settings.splitModeEnabled));
+  localStorage.setItem(STARTUP_WINDOW_MODE_KEY, normalizedMode);
+  return {
+    splitModeEnabled: settings.splitModeEnabled,
+    startupWindowMode: normalizedMode,
+  };
+};
+
 export const getRememberedLeftWidth = (): number => {
   if (!getRememberPaneWidths()) {
     return getCustomDefaultLeftWidth();
@@ -260,6 +326,11 @@ export type LayoutAction = (
   | { type: "SET_ACTIVE_RIGHT_NAV"; nav: string }
   | { type: "SET_JOINT_DUAL_VIEW"; dual: boolean; jointLeftWidth?: number }
   | { type: "SET_JOINT_LEFT_WIDTH"; width: number }
+  | {
+      type: "SET_SPLIT_MODE_SETTINGS";
+      splitModeEnabled: boolean;
+      startupWindowMode: StartupWindowMode;
+    }
 ) & { sender?: string };
 
 export const broadcastLayoutAction = (action: LayoutAction) => {

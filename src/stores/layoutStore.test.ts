@@ -35,6 +35,10 @@ import {
   getMaxRightWidth,
   setMaxRightWidth,
   applyMaxPaneWidths,
+  getSplitModeEnabled,
+  setSplitModeEnabled,
+  getStartupWindowMode,
+  setStartupWindowMode,
   DEFAULT_NOTES,
   loadNotes,
   saveNotes,
@@ -384,6 +388,32 @@ describe("layoutStore module", () => {
       saveNotes(customNotes);
       const loaded = loadNotes();
       expect(loaded).toEqual(customNotes);
+    });
+  });
+
+  describe("split mode settings", () => {
+    it("defaults to split mode disabled and joint startup mode", () => {
+      expect(getSplitModeEnabled()).toBe(false);
+      expect(getStartupWindowMode()).toBe("joint");
+    });
+
+    it("persists and broadcasts split mode enabled and startup window mode", () => {
+      setSplitModeEnabled(true);
+      expect(getSplitModeEnabled()).toBe(true);
+      expect(localStorage.getItem("focushud_split_mode_enabled")).toBe("true");
+
+      setStartupWindowMode("split");
+      expect(getStartupWindowMode()).toBe("split");
+      expect(localStorage.getItem("focushud_startup_window_mode")).toBe("split");
+
+      const raw = localStorage.getItem("focushud_last_layout_action");
+      expect(raw).toBeTruthy();
+      const parsed = JSON.parse(raw!);
+      expect(parsed.action).toEqual({
+        type: "SET_SPLIT_MODE_SETTINGS",
+        splitModeEnabled: true,
+        startupWindowMode: "split",
+      });
     });
   });
 });
