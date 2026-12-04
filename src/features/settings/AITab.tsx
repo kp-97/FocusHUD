@@ -29,6 +29,7 @@ import {
   calculateGpuContextRecommendation,
   getContextDropdownOptions,
 } from "../../utils/gpuContextCalculator";
+import { McpSection } from "./McpSection";
 
 const PROVIDER_LABELS: Record<AiProvider, string> = {
   ollama: "Ollama (Local)",
@@ -441,6 +442,9 @@ export const AITab: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Native MCP Server & External MCP Client Servers */}
+      <McpSection />
 
       {/* Action Buttons */}
       <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-cyan-500/20">

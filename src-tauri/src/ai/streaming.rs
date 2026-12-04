@@ -50,6 +50,43 @@ pub fn convert_tools(tools: &[ToolDefinition]) -> Vec<Value> {
         .collect()
 }
 
+/// Translates ToolDefinitions into Anthropic Messages API tool schema (`input_schema`).
+pub fn convert_tools_anthropic(tools: &[ToolDefinition]) -> Vec<Value> {
+    tools
+        .iter()
+        .map(|t| {
+            let input_schema = if t.parameters.is_object() {
+                t.parameters.clone()
+            } else {
+                json!({ "type": "object", "properties": {} })
+            };
+            json!({
+                "name": t.name,
+                "description": t.description,
+                "input_schema": input_schema
+            })
+        })
+        .collect()
+}
+
+/// Translates ToolDefinitions into Google Gemini `functionDeclarations` schema.
+pub fn convert_tools_gemini(tools: &[ToolDefinition]) -> Vec<Value> {
+    let declarations: Vec<Value> = tools
+        .iter()
+        .map(|t| {
+            let mut decl = json!({
+                "name": t.name,
+                "description": t.description,
+            });
+            if t.parameters.is_object() {
+                decl["parameters"] = t.parameters.clone();
+            }
+            decl
+        })
+        .collect();
+    vec![json!({ "functionDeclarations": declarations })]
+}
+
 pub fn convert_message_param_to_json(msg: &crate::ai::models::ChatMessageParam) -> Value {
     let mut obj = json!({
         "role": msg.role,
@@ -137,4 +174,58 @@ pub fn emit_done(app: &AppHandle, s: &str) {
 
 pub fn emit_error(app: &AppHandle, s: &str, err: &str) {
     emit_chunk(app, s, "error", err, None);
+}
+
+/// Processes a single parsed Anthropic SSE JSON event. Returns `true` on `message_stop`.
+pub fn process_anthropic_event(
+    app: &AppHandle,
+    session_id: &str,
+    v: &Value,
+    pending_tools: &mut BTreeMap<usize, PendingTool>,
+) -> bool {
+    let ev_type = v["type"].as_str().unwrap_or("");
+    if ev_type == "content_block_start" && v["content_block"]["type"] == "tool_use" {
+        let block_idx = v["index"].as_u64().unwrap_or(0) as usize;
+        let entry = pending_tools.entry(block_idx).or_default();
+        entry.id = v["content_block"]["id"].as_str().unwrap_or("").to_string();
+        entry.name = v["content_block"]["name"]
+            .as_str()
+            .unwrap_or("")
+            .to_string();
+    } else if ev_type == "content_block_delta" {
+        if let Some(text) = v["delta"]["text"].as_str() {
+            emit_text(app, session_id, text);
+        } else if let Some(pj) = v["delta"]["partial_json"].as_str() {
+            let block_idx = v["index"].as_u64().unwrap_or(0) as usize;
+            pending_tools
+                .entry(block_idx)
+                .or_default()
+                .arguments
+                .push_str(pj);
+        }
+    } else if ev_type == "message_stop" {
+        flush_pending_tools(app, session_id, pending_tools);
+        emit_done(app, session_id);
+        return true;
+    }
+    false
+}
+
+/// Processes Gemini response parts, emitting both text deltas and `functionCall` tool calls.
+pub fn process_gemini_parts(app: &AppHandle, session_id: &str, parts: &[Value]) {
+    for (part_idx, part) in parts.iter().enumerate() {
+        if let Some(text) = part["text"].as_str() {
+            emit_text(app, session_id, text);
+        }
+        if let Some(fc) = part["functionCall"].as_object() {
+            let name = fc.get("name").and_then(|n| n.as_str()).unwrap_or("");
+            let args = fc
+                .get("args")
+                .map(|a| a.to_string())
+                .unwrap_or_else(|| "{}".to_string());
+            if !name.is_empty() {
+                emit_tool_call(app, session_id, &format!("gem_{part_idx}"), name, &args);
+            }
+        }
+    }
 }
