@@ -10,6 +10,9 @@ vi.mock("../services/tauriBridge", () => ({
   openSettingsWindow: vi.fn().mockResolvedValue(true),
   closeSettingsWindow: vi.fn(),
   minimizeToTray: vi.fn().mockResolvedValue(true),
+  minimizeToTaskbar: vi.fn().mockResolvedValue(true),
+  getSplitModeSettings: vi.fn().mockResolvedValue(null),
+  setSplitModeSettings: vi.fn().mockResolvedValue(null),
   setFullscreenMode: vi.fn().mockResolvedValue(true),
   setWindowState: vi.fn().mockResolvedValue(true),
   getWindowState: vi.fn().mockResolvedValue(null),
@@ -119,6 +122,7 @@ describe("useDockLayout hook", () => {
 
   it("maximizes app freeing screen zones and restores back to docked state", async () => {
     sessionStorage.setItem("focushud_booted", "true");
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     localStorage.setItem("focushud_window_state", "split");
     const { result } = renderHook(() => useDockLayout("full"));
 
@@ -253,6 +257,7 @@ describe("useDockLayout hook", () => {
   });
 
   it("implements the full window/layout state machine including Fullscreen prior-state guards and F11", async () => {
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     const { result } = renderHook(() => useDockLayout("full"));
 
     // 1. Default boot on standard screen is Maximised State inside Joined
@@ -294,12 +299,15 @@ describe("useDockLayout hook", () => {
     });
     expect(result.current.windowState).toBe("maximised");
 
-    // 4. Minimise -> Open in Fullscreen from tray -> exiting Fullscreen returns to Minimised [if prior state = Minimised]
+    // 4. Minimise in Joint Mode minimizes to taskbar without overwriting state to minimised
     await act(async () => {
       await result.current.handleClickMinimise();
     });
-    expect(result.current.windowState).toBe("minimised");
+    expect(tauriBridge.minimizeToTaskbar).toHaveBeenCalledTimes(1);
+    expect(tauriBridge.minimizeToTray).not.toHaveBeenCalled();
+    expect(result.current.windowState).toBe("maximised");
 
+    // Tray Open in Fullscreen -> exiting Fullscreen returns to Minimised [if prior state = Minimised]
     await act(async () => {
       await result.current.handleTrayOpenFullscreen();
     });
@@ -347,17 +355,51 @@ describe("useDockLayout hook", () => {
     expect(result.current.isJoinedMode).toBe(true);
   });
 
-  it("boots into split mode when screen is wider than widescreen (ultrawide)", () => {
+  it("boots into joint mode by default on ultrawide and transitions back to joint when split mode is disabled", async () => {
     Object.defineProperty(window.screen, "width", { value: 3440, configurable: true });
     Object.defineProperty(window.screen, "height", { value: 1440, configurable: true });
 
-    const { result } = renderHook(() => useDockLayout("full"));
-    expect(result.current.windowState).toBe("split");
-    expect(result.current.isJoinedMode).toBe(false);
+    const { result, unmount } = renderHook(() => useDockLayout("full"));
+    expect(result.current.windowState).toBe("maximised");
+    expect(result.current.isJoinedMode).toBe(true);
+    // Guard: handleClickSplit is a no-op while split mode is disabled
+    await act(async () => {
+      await result.current.handleClickSplit();
+    });
+    expect(result.current.windowState).toBe("maximised");
+    unmount();
+
+    // When split mode is enabled & startup mode is split, boots into split mode
+    sessionStorage.clear();
+    localStorage.setItem("focushud_split_mode_enabled", "true");
+    localStorage.setItem("focushud_startup_window_mode", "split");
+    const splitHook = renderHook(() => useDockLayout("full"));
+    expect(splitHook.result.current.windowState).toBe("split");
+    expect(splitHook.result.current.isJoinedMode).toBe(false);
+
+    // Disabling split mode while active transitions back to Joint Mode
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent("storage", {
+          key: "focushud_last_layout_action",
+          newValue: JSON.stringify({
+            action: {
+              type: "SET_SPLIT_MODE_SETTINGS",
+              splitModeEnabled: false,
+              startupWindowMode: "joint",
+            },
+          }),
+        })
+      );
+    });
+    expect(splitHook.result.current.windowState).toBe("maximised");
+    expect(splitHook.result.current.isJoinedMode).toBe(true);
+    expect(tauriBridge.setWindowState).toHaveBeenCalledWith("maximised");
   });
 
   it("triggers joint mode in single view when left pane connects to right rail", async () => {
     sessionStorage.setItem("focushud_booted", "true");
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     localStorage.setItem("focushud_window_state", "split");
 
     const { result } = renderHook(() => useDockLayout("full"));
@@ -384,6 +426,7 @@ describe("useDockLayout hook", () => {
 
   it("triggers joint mode in single view when right pane connects to left rail", async () => {
     sessionStorage.setItem("focushud_booted", "true");
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     localStorage.setItem("focushud_window_state", "split");
 
     const { result } = renderHook(() => useDockLayout("full"));
@@ -410,6 +453,7 @@ describe("useDockLayout hook", () => {
 
   it("triggers joint mode with two views when left and right panes connect", async () => {
     sessionStorage.setItem("focushud_booted", "true");
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     localStorage.setItem("focushud_window_state", "split");
 
     const { result } = renderHook(() => useDockLayout("full"));

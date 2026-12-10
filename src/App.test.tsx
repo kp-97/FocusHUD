@@ -12,6 +12,9 @@ vi.mock("./services/tauriBridge", () => ({
   setDockPopoutMode: vi.fn(),
   exitApp: vi.fn(),
   minimizeToTray: vi.fn().mockResolvedValue(true),
+  minimizeToTaskbar: vi.fn().mockResolvedValue(true),
+  getSplitModeSettings: vi.fn().mockResolvedValue(null),
+  setSplitModeSettings: vi.fn().mockResolvedValue(null),
   setFullscreenMode: vi.fn().mockResolvedValue(true),
   setWindowState: vi.fn().mockResolvedValue(true),
   getWindowState: vi.fn().mockResolvedValue(null),
@@ -94,6 +97,7 @@ describe("App root window dispatcher", () => {
 
   it("boots into Maximised Windowed mode on standard screens and allows dragging top and resizing when Restored Down", async () => {
     setLocationSearch("");
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     render(<App />);
 
     // On standard (non-ultrawide) screens, boots into Maximised mode inside Joined:
@@ -207,12 +211,26 @@ describe("App root window dispatcher", () => {
       "maximised"
     );
     expect(screen.queryByTestId("center-preview-container")).not.toBeInTheDocument();
-  });
+  }, 15000);
 
-  it("boots into Split mode when the display is wider than widescreen (ultrawide)", () => {
+  it("boots into Joint Mode by default even on ultrawide displays, and into Split Mode only when enabled and configured", () => {
     // Ultrawide 3440 x 1440 (aspect ratio ~2.39 > 16/9)
     Object.defineProperty(window.screen, "width", { value: 3440, configurable: true });
     Object.defineProperty(window.screen, "height", { value: 1440, configurable: true });
+
+    const { unmount } = render(<App />);
+    expect(screen.getByTestId("full-screen-view-container")).toHaveAttribute(
+      "data-window-state",
+      "maximised"
+    );
+    expect(screen.queryByTestId("center-preview-container")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("window-btn-split")).not.toBeInTheDocument();
+    unmount();
+
+    // When Split Mode is enabled and Startup Mode is set to "split", boots into Split Mode
+    sessionStorage.clear();
+    localStorage.setItem("focushud_split_mode_enabled", "true");
+    localStorage.setItem("focushud_startup_window_mode", "split");
 
     render(<App />);
     expect(screen.getByTestId("center-preview-container")).toBeInTheDocument();

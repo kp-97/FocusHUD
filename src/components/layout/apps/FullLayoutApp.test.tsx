@@ -164,6 +164,7 @@ function createMockLayout(overrides: Partial<UseDockLayoutReturn> = {}): UseDock
     leftSnapPoints: defaultSnapPoints,
     rightMaxWidth: 600,
     rightSnapPoints: defaultSnapPoints,
+    splitModeEnabled: false,
     isDualView: false,
     setIsDualView: vi.fn(),
     jointLeftWidth: 500,

@@ -1,10 +1,11 @@
 import React from "react";
 import { X, Copy, Square, Minus } from "lucide-react";
-import { exitApp, minimizeToTray } from "../../../services/tauriBridge";
+import { exitApp, minimizeToTray, minimizeToTaskbar } from "../../../services/tauriBridge";
 
 export interface RailWindowControlsProps {
   effectiveIsMaximised: boolean;
   effectiveIsFullscreen: boolean;
+  isJoinedMode?: boolean;
   onClickRestoreDown?: () => void;
   onClickMaximise?: () => void;
   onToggleMaximizeApp?: () => void;
@@ -15,6 +16,7 @@ export interface RailWindowControlsProps {
 export const RailWindowControls: React.FC<RailWindowControlsProps> = ({
   effectiveIsMaximised,
   effectiveIsFullscreen,
+  isJoinedMode = false,
   onClickRestoreDown,
   onClickMaximise,
   onToggleMaximizeApp,
@@ -70,13 +72,15 @@ export const RailWindowControls: React.FC<RailWindowControlsProps> = ({
         onClick={() => {
           if (onClickMinimise) {
             onClickMinimise();
+          } else if (isJoinedMode) {
+            void minimizeToTaskbar();
           } else {
-            minimizeToTray();
+            void minimizeToTray();
           }
         }}
         data-testid="window-btn-minimise"
-        title="Click Minimise (Minimize FocusHUD to Tray)"
-        aria-label="Minimize FocusHUD to Tray"
+        title={isJoinedMode ? "Minimize FocusHUD" : "Click Minimise (Minimize FocusHUD to Tray)"}
+        aria-label={isJoinedMode ? "Minimize FocusHUD" : "Minimize FocusHUD to Tray"}
         className="text-cyan-400/70 hover:text-cyan-200 hover:scale-110 transition p-1 cursor-pointer"
       >
         <Minus className="w-3.5 h-3.5" />

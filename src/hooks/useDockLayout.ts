@@ -29,6 +29,8 @@ import {
   getMaxLeftWidth,
   getMaxRightWidth,
   getPanesReserveZones,
+  getSplitModeEnabled,
+  syncSplitModeSettingsFromBackend,
 } from "../stores/layoutStore";
 import { WindowModeState, NavViewId } from "../types/hud";
 import { runLegacyStorageMigrationIfNeeded } from "../services/storageMigration";
@@ -74,10 +76,14 @@ export function useDockLayout(dockWindowType: DockWindowType = "full") {
 
   const [maxLeftWidth, setMaxLeftWidth] = useState<number>(() => getMaxLeftWidth());
   const [maxRightWidth, setMaxRightWidth] = useState<number>(() => getMaxRightWidth());
+  const [splitModeEnabled, setSplitModeEnabledState] = useState<boolean>(() => getSplitModeEnabled());
 
   const [windowState, setWindowState] = useState<WindowModeState>(() =>
     getInitialWindowState(dockWindowType)
   );
+  const windowStateRef = useRef<WindowModeState>(windowState);
+  windowStateRef.current = windowState;
+  const handleClickJoinRef = useRef<() => Promise<void>>(async () => {});
 
   const [priorFullscreenState, setPriorFullscreenState] = useState<WindowModeState>(() =>
     getInitialPriorFullscreenState()
@@ -156,6 +162,14 @@ export function useDockLayout(dockWindowType: DockWindowType = "full") {
       .then((st) => {
         if (st) {
           setWindowState(st);
+        }
+      })
+      .catch(() => {});
+
+    syncSplitModeSettingsFromBackend()
+      .then((settings) => {
+        if (settings) {
+          setSplitModeEnabledState(settings.splitModeEnabled);
         }
       })
       .catch(() => {});
@@ -301,6 +315,15 @@ export function useDockLayout(dockWindowType: DockWindowType = "full") {
         if (dockWindowType === "left" || (dockWindowType === "full" && desktopDockActive)) {
           setPanesReserveZonesMode(action.reserve);
         }
+      } else if (action.type === "SET_SPLIT_MODE_SETTINGS") {
+        setSplitModeEnabledState(action.splitModeEnabled);
+        if (
+          !action.splitModeEnabled &&
+          windowStateRef.current === "split" &&
+          (dockWindowType === "full" || dockWindowType === "left")
+        ) {
+          void handleClickJoinRef.current();
+        }
       }
     });
     return () => unsubscribe();
@@ -357,10 +380,12 @@ export function useDockLayout(dockWindowType: DockWindowType = "full") {
     setRightWidth,
     dockWindowType,
     desktopDockActive,
+    splitModeEnabled,
     preMaximizedLayoutRef,
     setIsDualView,
     setJointLeftWidth: setJointLeftWidthState,
   });
+  handleClickJoinRef.current = () => handleClickJoin();
 
   const {
     handleLeftDragChange,
@@ -425,83 +450,25 @@ export function useDockLayout(dockWindowType: DockWindowType = "full") {
   );
 
   return {
-    dockWindowType,
-    leftWidth,
-    setLeftWidth,
-    rightWidth,
-    setRightWidth,
-    maxLeftWidth,
-    maxRightWidth,
-    leftMaxWidth,
-    leftSnapPoints,
-    rightMaxWidth,
-    rightSnapPoints,
-    isDualView,
-    setIsDualView,
-    jointLeftWidth,
-    currentRightNav,
-    setCurrentRightNav,
-    handleToggleJointDualView,
-    handleJointDividerChange,
-    handleJointDividerEnd,
-    containerRef,
-    containerWidth,
-    middleWidth,
-    centerLineWidth,
-    magneticSnap,
-    setMagneticSnap,
-    desktopDockActive,
-    setDesktopDockActive,
-    handleToggleDesktopDock,
-    snapMode,
-    setSnapMode,
-    activeNav,
-    setActiveNav,
-    isSettingsOpen,
-    setIsSettingsOpen,
-    settingsTab,
-    setSettingsTab,
-    updateInfo,
-    setUpdateInfo,
-    handleOpenSettings,
-    handleLeftDragChange,
-    handleLeftDragEnd,
-    handleLeftDoubleClick,
-    handleLeftToggleCollapse,
-    handleToggleLeftPane,
-    handleRightDragChange,
-    handleRightDragEnd,
-    handleRightDoubleClick,
-    handleRightToggleCollapse,
-    handleToggleRightPane,
-    handleToggleBothPanes,
-    handleMaximizePanes,
-    windowState,
-    setWindowState,
-    priorFullscreenState,
-    isJoinedMode,
-    isAppMaximized,
-    isFullscreen,
-    isMinimised,
-    handleClickMaximise,
-    handleClickRestoreDown,
-    handleClickFullscreen,
-    handleClickExitFullscreen,
-    handleToggleFullscreen,
-    handleClickSplit,
-    handleClickJoin,
-    handleClickMinimise,
-    handleTrayOpenWindowed,
-    handleTrayOpenMaximised,
-    handleTrayOpenFullscreen,
-    handleToggleMaximizeApp,
-    handleResetWidths,
-    handleApplyPreset,
-    handleReset,
-    SNAP_POINTS,
-    snapPoints,
-    MIN_LEFT_WIDTH,
-    MIN_MIDDLE_WIDTH,
+    dockWindowType, leftWidth, setLeftWidth, rightWidth, setRightWidth,
+    maxLeftWidth, maxRightWidth, leftMaxWidth, leftSnapPoints, rightMaxWidth, rightSnapPoints,
+    splitModeEnabled, isDualView, setIsDualView, jointLeftWidth, currentRightNav, setCurrentRightNav,
+    handleToggleJointDualView, handleJointDividerChange, handleJointDividerEnd,
+    containerRef, containerWidth, middleWidth, centerLineWidth,
+    magneticSnap, setMagneticSnap, desktopDockActive, setDesktopDockActive, handleToggleDesktopDock,
+    snapMode, setSnapMode, activeNav, setActiveNav,
+    isSettingsOpen, setIsSettingsOpen, settingsTab, setSettingsTab,
+    updateInfo, setUpdateInfo, handleOpenSettings,
+    handleLeftDragChange, handleLeftDragEnd, handleLeftDoubleClick, handleLeftToggleCollapse, handleToggleLeftPane,
+    handleRightDragChange, handleRightDragEnd, handleRightDoubleClick, handleRightToggleCollapse, handleToggleRightPane,
+    handleToggleBothPanes, handleMaximizePanes,
+    windowState, setWindowState, priorFullscreenState,
+    isJoinedMode, isAppMaximized, isFullscreen, isMinimised,
+    handleClickMaximise, handleClickRestoreDown, handleClickFullscreen, handleClickExitFullscreen,
+    handleToggleFullscreen, handleClickSplit, handleClickJoin, handleClickMinimise,
+    handleTrayOpenWindowed, handleTrayOpenMaximised, handleTrayOpenFullscreen, handleToggleMaximizeApp,
+    handleResetWidths, handleApplyPreset, handleReset,
+    SNAP_POINTS, snapPoints, MIN_LEFT_WIDTH, MIN_MIDDLE_WIDTH,
   };
 }
 

@@ -39,6 +39,10 @@ export async function minimizeToTray(): Promise<boolean> {
   return invokeTauriBool("minimize_to_tray");
 }
 
+export async function minimizeToTaskbar(): Promise<boolean> {
+  return invokeTauriBool("minimize_to_taskbar");
+}
+
 export async function getScreenMetrics() {
   return invokeTauri<{
     screen_width: number;
@@ -121,6 +125,27 @@ export async function setWindowState(state: WindowModeState): Promise<boolean> {
 
 export async function getWindowState(): Promise<WindowModeState | null> {
   return invokeTauri<WindowModeState>("get_window_state");
+}
+
+export type StartupWindowMode = "joint" | "split";
+
+export interface SplitModeSettings {
+  splitModeEnabled: boolean;
+  startupWindowMode: StartupWindowMode;
+}
+
+export async function getSplitModeSettings(): Promise<SplitModeSettings | null> {
+  return invokeTauri<SplitModeSettings>("get_split_mode_settings");
+}
+
+export async function setSplitModeSettings(
+  splitModeEnabled: boolean,
+  startupWindowMode: StartupWindowMode
+): Promise<SplitModeSettings | null> {
+  return invokeTauri<SplitModeSettings>("set_split_mode_settings", {
+    splitModeEnabled,
+    startupWindowMode,
+  });
 }
 
 export async function setPanesReserveZonesMode(reserve: boolean): Promise<boolean> {

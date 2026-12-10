@@ -47,6 +47,7 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
     handleMaximizePanes,
     windowState,
     isJoinedMode,
+    splitModeEnabled,
     isAppMaximized,
     handleClickMaximise,
     handleClickRestoreDown,
@@ -257,6 +258,7 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
           onSelectNav={setActiveNav}
           isCompact={isJoinedMode || leftWidth < 220}
           isJoinedMode={isJoinedMode}
+          splitModeEnabled={splitModeEnabled}
           windowState={windowState}
           onToggleCollapse={handleLeftToggleCollapse}
           onToggleLeftPane={handleToggleLeftPane}

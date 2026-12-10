@@ -326,6 +326,27 @@ describe("LeftSidebar component", () => {
         width={68}
         activeNav="home"
         isJoinedMode={true}
+        splitModeEnabled={false}
+        windowState="windowed"
+        onSelectNav={vi.fn()}
+        onClickFullscreen={handleFullscreen}
+        onClickExitFullscreen={handleExitFullscreen}
+        onClickSplit={handleSplit}
+        onClickJoin={handleJoin}
+      />
+    );
+
+    // Split/Join button is hidden when Split Mode is disabled
+    expect(screen.queryByTestId("window-btn-split")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("window-btn-join")).not.toBeInTheDocument();
+
+    // When Split Mode is enabled, Split button appears underneath Fullscreen
+    rerender(
+      <LeftSidebar
+        width={68}
+        activeNav="home"
+        isJoinedMode={true}
+        splitModeEnabled={true}
         windowState="windowed"
         onSelectNav={vi.fn()}
         onClickFullscreen={handleFullscreen}
@@ -361,6 +382,7 @@ describe("LeftSidebar component", () => {
         width={68}
         activeNav="home"
         isJoinedMode={false}
+        splitModeEnabled={true}
         windowState="split"
         onSelectNav={vi.fn()}
         onClickFullscreen={handleFullscreen}

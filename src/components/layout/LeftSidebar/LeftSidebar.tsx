@@ -26,6 +26,7 @@ interface LeftSidebarProps {
   isCompact?: boolean;
   isDockMode?: boolean;
   isJoinedMode?: boolean;
+  splitModeEnabled?: boolean;
   windowState?: WindowModeState;
   leftWidth?: number;
   rightWidth?: number;
@@ -46,6 +47,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   onSelectNav,
   isDockMode = false,
   isJoinedMode = false,
+  splitModeEnabled = false,
   windowState,
   leftWidth,
   rightWidth: _rightWidth,
@@ -333,6 +335,7 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             menuBtnRef={menuBtnRef}
             windowState={windowState}
             isJoinedMode={isJoinedMode}
+            splitModeEnabled={splitModeEnabled}
             onClickFullscreen={onClickFullscreen}
             onClickExitFullscreen={onClickExitFullscreen}
             onClickSplit={onClickSplit}

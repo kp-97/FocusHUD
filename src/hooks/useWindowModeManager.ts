@@ -2,6 +2,7 @@ import { useCallback, useEffect, MutableRefObject } from "react";
 import {
   setWindowState as invokeSetWindowState,
   minimizeToTray,
+  minimizeToTaskbar,
   updateDockSizes,
 } from "../services/tauriBridge";
 import {
@@ -9,6 +10,8 @@ import {
   getRememberedLeftWidth,
   getRememberedRightWidth,
   getPanesReserveZones,
+  getSplitModeEnabled,
+  getStartupWindowMode,
 } from "../stores/layoutStore";
 import { WindowModeState } from "../types/hud";
 import type { DockWindowType } from "./dockLayoutTypes";
@@ -19,9 +22,10 @@ export function getInitialWindowState(dockWindowType: DockWindowType): WindowMod
       return "split";
     }
 
-    const isUltrawide =
-      window.screen.width / Math.max(1, window.screen.height) > 16 / 9 + 0.01;
-    const bootState: WindowModeState = isUltrawide ? "split" : "maximised";
+    const splitEnabled = getSplitModeEnabled();
+    const startupMode = getStartupWindowMode();
+    const bootState: WindowModeState =
+      splitEnabled && startupMode === "split" ? "split" : "maximised";
 
     const hasBooted = sessionStorage.getItem("focushud_booted");
     if (!hasBooted) {
@@ -42,6 +46,9 @@ export function getInitialWindowState(dockWindowType: DockWindowType): WindowMod
       savedState === "minimised" ||
       savedState === "split"
     ) {
+      if (savedState === "split" && !splitEnabled) {
+        return "maximised";
+      }
       return savedState;
     }
     return bootState;
@@ -77,6 +84,7 @@ export interface WindowModeManagerParams {
   setRightWidth: (width: number) => void;
   dockWindowType: DockWindowType;
   desktopDockActive: boolean;
+  splitModeEnabled?: boolean;
   preMaximizedLayoutRef: MutableRefObject<{ left: number; right: number } | null>;
   setIsDualView?: (dual: boolean) => void;
   setJointLeftWidth?: (width: number) => void;
@@ -93,6 +101,7 @@ export function useWindowModeManager({
   setRightWidth,
   dockWindowType,
   desktopDockActive,
+  splitModeEnabled = false,
   preMaximizedLayoutRef,
   setIsDualView,
   setJointLeftWidth,
@@ -159,6 +168,7 @@ export function useWindowModeManager({
   }, [windowState, leftWidth, rightWidth, dockWindowType, preMaximizedLayoutRef, setPriorFullscreenState, setWindowState]);
 
   const handleClickSplit = useCallback(async () => {
+    if (!splitModeEnabled) return;
     const restored = preMaximizedLayoutRef.current || {
       left: getRememberedLeftWidth(),
       right: getRememberedRightWidth(),
@@ -181,13 +191,16 @@ export function useWindowModeManager({
     if (getPanesReserveZones() && (dockWindowType !== "full" || desktopDockActive)) {
       await updateDockSizes(restored.left, restored.right, true);
     }
-  }, [dockWindowType, desktopDockActive, preMaximizedLayoutRef, setWindowState, setLeftWidth, setRightWidth]);
+  }, [splitModeEnabled, dockWindowType, desktopDockActive, preMaximizedLayoutRef, setWindowState, setLeftWidth, setRightWidth]);
 
   const handleClickExitFullscreen = useCallback(async () => {
-    const target: WindowModeState = priorFullscreenState || "windowed";
+    let target: WindowModeState = priorFullscreenState || "windowed";
     if (target === "split") {
-      await handleClickSplit();
-      return;
+      if (splitModeEnabled) {
+        await handleClickSplit();
+        return;
+      }
+      target = "maximised";
     }
     setWindowState(target);
     if (typeof window !== "undefined") {
@@ -208,7 +221,7 @@ export function useWindowModeManager({
     } else {
       await invokeSetWindowState(target);
     }
-  }, [priorFullscreenState, dockWindowType, handleClickSplit, setWindowState]);
+  }, [priorFullscreenState, splitModeEnabled, dockWindowType, handleClickSplit, setWindowState]);
 
   const handleToggleFullscreen = useCallback(async () => {
     if (windowState === "fullscreen") {
@@ -269,6 +282,10 @@ export function useWindowModeManager({
   );
 
   const handleClickMinimise = useCallback(async () => {
+    if (windowState !== "split") {
+      await minimizeToTaskbar();
+      return;
+    }
     setWindowState("minimised");
     if (typeof window !== "undefined") {
       localStorage.setItem("focushud_window_state", "minimised");
@@ -281,7 +298,7 @@ export function useWindowModeManager({
     });
     await minimizeToTray();
     await invokeSetWindowState("minimised");
-  }, [dockWindowType, setWindowState]);
+  }, [windowState, dockWindowType, setWindowState]);
 
   const handleTrayOpenWindowed = useCallback(async () => {
     setWindowState("windowed");

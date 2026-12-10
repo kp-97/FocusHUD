@@ -78,6 +78,9 @@ pub fn run() {
             commands::set_fullscreen_mode,
             commands::set_window_state,
             commands::get_window_state,
+            commands::minimize_to_taskbar,
+            commands::get_split_mode_settings,
+            commands::set_split_mode_settings,
             commands::start_resize_window,
             commands::resize_window_by_delta,
             commands::set_panes_reserve_zones,
@@ -129,6 +132,11 @@ pub fn run() {
             app.manage(notes_storage::NotesWatcherState(std::sync::Arc::new(
                 std::sync::Mutex::new(watcher.ok()),
             )));
+            let split_settings = db::queries::settings::get_split_mode_settings_from_conn(&conn);
+            let boot_state = db::queries::settings::resolve_boot_window_state(
+                split_settings.split_mode_enabled,
+                &split_settings.startup_window_mode,
+            );
             app.manage(db::DbState(std::sync::Mutex::new(conn)));
 
             let mcp_state = mcp::McpState::new();
@@ -161,7 +169,7 @@ pub fn run() {
                 }
             });
 
-            platform::configure_dock_windows(app.handle());
+            platform::configure_dock_windows(app.handle(), boot_state);
             platform::init_window_snapping(app.handle());
 
             let open_item =

@@ -130,7 +130,7 @@ pub fn check_accessibility_permissions() -> bool {
 /// - Floating level (NSFloatingWindowLevel)
 /// - Non-activating panel behavior (NSWindowStyleMaskNonactivatingPanel)
 /// - Joins all spaces / stationary across virtual desktops
-pub fn configure_dock_windows(app: &tauri::AppHandle) {
+pub fn configure_dock_windows(app: &tauri::AppHandle, boot_state: &str) {
     #[cfg(target_os = "macos")]
     {
         let window_labels = ["left-dock", "right-dock"];
@@ -142,22 +142,11 @@ pub fn configure_dock_windows(app: &tauri::AppHandle) {
         }
     }
 
-    let left_w = CURRENT_LEFT_WIDTH.load(Ordering::Relaxed);
-    let right_w = CURRENT_RIGHT_WIDTH.load(Ordering::Relaxed);
-    apply_dock_geometry(app, left_w, right_w);
-
-    let metrics = get_screen_metrics(app).unwrap_or(ScreenMetrics {
-        screen_width: 3440,
-        screen_height: 1440,
-        original_left: 0,
-        original_top: 28,
-        original_right: 3440,
-        original_bottom: 1440,
-    });
-    let mon_w = metrics.screen_width as f64;
-    let mon_h = metrics.screen_height as f64;
-    let is_ultrawide = mon_h > 0.0 && (mon_w / mon_h) > (16.0 / 9.0 + 0.01);
-    let boot_state = if is_ultrawide { "split" } else { "maximised" };
+    if boot_state == "split" {
+        let left_w = CURRENT_LEFT_WIDTH.load(Ordering::Relaxed);
+        let right_w = CURRENT_RIGHT_WIDTH.load(Ordering::Relaxed);
+        apply_dock_geometry(app, left_w, right_w);
+    }
     let _ = set_window_state(app, boot_state);
 }
 
@@ -166,20 +155,24 @@ pub fn configure_settings_window(window: &tauri::WebviewWindow) {
     let _ = window.set_always_on_top(true);
 }
 
-/// Applies dual-dock sidebar geometry on macOS. Docks pin flush against the left
-/// and right edges of NSScreen.visibleFrame without obscuring the macOS Menu Bar.
-pub fn apply_dock_geometry(app: &tauri::AppHandle, left_width: i32, right_width: i32) {
-    CURRENT_LEFT_WIDTH.store(left_width, Ordering::Relaxed);
-    CURRENT_RIGHT_WIDTH.store(right_width, Ordering::Relaxed);
-
-    let metrics = get_screen_metrics(app).unwrap_or(ScreenMetrics {
+fn default_screen_metrics() -> ScreenMetrics {
+    ScreenMetrics {
         screen_width: 3440,
         screen_height: 1440,
         original_left: 0,
         original_top: 28,
         original_right: 3440,
         original_bottom: 1440,
-    });
+    }
+}
+
+/// Applies dual-dock sidebar geometry on macOS. Docks pin flush against the left
+/// and right edges of NSScreen.visibleFrame without obscuring the macOS Menu Bar.
+pub fn apply_dock_geometry(app: &tauri::AppHandle, left_width: i32, right_width: i32) {
+    CURRENT_LEFT_WIDTH.store(left_width, Ordering::Relaxed);
+    CURRENT_RIGHT_WIDTH.store(right_width, Ordering::Relaxed);
+
+    let metrics = get_screen_metrics(app).unwrap_or_else(|_| default_screen_metrics());
 
     let top_y = metrics.original_top;
     let height = metrics.screen_height - top_y;
@@ -350,14 +343,7 @@ fn snap_frontmost_window_macos(app: &tauri::AppHandle, left_w: i32, right_w: i32
                     CFRelease(orig_size_val);
                 }
 
-                let metrics = get_screen_metrics(app).unwrap_or(ScreenMetrics {
-                    screen_width: 3440,
-                    screen_height: 1440,
-                    original_left: 0,
-                    original_top: 28,
-                    original_right: 3440,
-                    original_bottom: 1440,
-                });
+                let metrics = get_screen_metrics(app).unwrap_or_else(|_| default_screen_metrics());
 
                 let target_x = left_w as f64;
                 let target_y = metrics.original_top as f64;
@@ -458,6 +444,14 @@ pub fn set_window_state(app: &tauri::AppHandle, state: &str) -> Result<(), Strin
     Ok(())
 }
 
+pub fn minimize_to_taskbar(app: &tauri::AppHandle) -> Result<(), String> {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.set_skip_taskbar(false);
+        let _ = w.minimize();
+    }
+    Ok(())
+}
+
 pub fn set_fullscreen_mode(app: &tauri::AppHandle, fullscreen: bool) -> Result<(), String> {
     if fullscreen {
         if let Some(w) = app.get_webview_window("left-dock") {
@@ -484,25 +478,8 @@ pub fn set_fullscreen_mode(app: &tauri::AppHandle, fullscreen: bool) -> Result<(
     Ok(())
 }
 
-pub fn init_window_snapping(app: &tauri::AppHandle) {
+pub fn init_window_snapping(_app: &tauri::AppHandle) {
     let _ = check_accessibility_permissions();
-    let left_w = CURRENT_LEFT_WIDTH.load(Ordering::Relaxed);
-    let right_w = CURRENT_RIGHT_WIDTH.load(Ordering::Relaxed);
-    apply_dock_geometry(app, left_w, right_w);
-
-    let metrics = get_screen_metrics(app).unwrap_or(ScreenMetrics {
-        screen_width: 3440,
-        screen_height: 1440,
-        original_left: 0,
-        original_top: 28,
-        original_right: 3440,
-        original_bottom: 1440,
-    });
-    let mon_w = metrics.screen_width as f64;
-    let mon_h = metrics.screen_height as f64;
-    let is_ultrawide = mon_h > 0.0 && (mon_w / mon_h) > (16.0 / 9.0 + 0.01);
-    let boot_state = if is_ultrawide { "split" } else { "maximised" };
-    let _ = set_window_state(app, boot_state);
 }
 
 pub fn spawn_watchdog(_metrics: ScreenMetrics) {}
@@ -514,16 +491,5 @@ pub fn init_console_ctrl_handler() {}
 pub fn run_watchdog(_pid: u32, _left: i32, _top: i32, _right: i32, _bottom: i32) {}
 
 pub fn parse_watchdog_args(args: &[String]) -> Option<(u32, i32, i32, i32, i32)> {
-    if args.len() >= 7 && args[1] == "--watchdog" {
-        if let (Ok(pid), Ok(left), Ok(top), Ok(right), Ok(bottom)) = (
-            args[2].parse::<u32>(),
-            args[3].parse::<i32>(),
-            args[4].parse::<i32>(),
-            args[5].parse::<i32>(),
-            args[6].parse::<i32>(),
-        ) {
-            return Some((pid, left, top, right, bottom));
-        }
-    }
-    None
+    super::fallback::parse_watchdog_args(args)
 }

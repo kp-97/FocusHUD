@@ -74,7 +74,34 @@ describe("AppearanceTab", () => {
     expect(localStorage.getItem(THEME_AUTO_SYNC_KEY)).toBe("true");
   });
 
+  it("hides split-mode-only settings by default and reveals startup mode selector when enabled", () => {
+    render(<AppearanceTab onResetDefaults={() => {}} resetSuccess={false} />);
+
+    const splitToggle = screen.getByRole("checkbox", { name: /Enable Split Mode/i });
+    expect(splitToggle).not.toBeChecked();
+    expect(screen.queryByTestId("startup-window-mode-selector")).not.toBeInTheDocument();
+    expect(screen.queryByText("DESKTOP WORK AREA & RESERVED ZONES")).not.toBeInTheDocument();
+    expect(screen.queryByText("PANE SIZING & MEMORY")).not.toBeInTheDocument();
+
+    fireEvent.click(splitToggle);
+    expect(splitToggle).toBeChecked();
+    expect(localStorage.getItem("focushud_split_mode_enabled")).toBe("true");
+    expect(screen.getByTestId("startup-window-mode-selector")).toBeInTheDocument();
+    expect(screen.getByText("DESKTOP WORK AREA & RESERVED ZONES")).toBeInTheDocument();
+    expect(screen.getByText("PANE SIZING & MEMORY")).toBeInTheDocument();
+
+    const jointRadio = screen.getByLabelText(/Open in Joint Mode/i);
+    const splitRadio = screen.getByLabelText(/Open in Split Mode/i);
+    expect(jointRadio).toBeChecked();
+    expect(splitRadio).not.toBeChecked();
+
+    fireEvent.click(splitRadio);
+    expect(splitRadio).toBeChecked();
+    expect(localStorage.getItem("focushud_startup_window_mode")).toBe("split");
+  });
+
   it("renders pane sizing section and handles reset click", () => {
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     const handleReset = vi.fn();
     render(<AppearanceTab onResetDefaults={handleReset} resetSuccess={false} />);
 
@@ -85,6 +112,7 @@ describe("AppearanceTab", () => {
   });
 
   it("toggles desktop work area zone reservation", () => {
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     render(<AppearanceTab onResetDefaults={() => {}} resetSuccess={false} />);
 
     const reserveToggle = screen.getByRole("checkbox", { name: /Toggle Reserve Desktop Zones/i });
@@ -106,6 +134,7 @@ describe("AppearanceTab", () => {
   });
 
   it("switches pane sizing mode to custom defaults and updates default widths", () => {
+    localStorage.setItem("focushud_split_mode_enabled", "true");
     render(<AppearanceTab onResetDefaults={() => {}} resetSuccess={false} />);
 
     // Default mode is remember
