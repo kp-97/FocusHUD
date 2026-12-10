@@ -4,7 +4,7 @@ use rusqlite::{Connection, Result, params};
 
 pub fn get_all_goals(conn: &Connection) -> Result<Vec<Goal>> {
     let mut stmt = conn.prepare(
-        "SELECT id, parent_id, title, description, status, target_date, sort_order, created_at, updated_at
+        "SELECT id, parent_id, project_id, title, description, status, target_date, sort_order, created_at, updated_at
          FROM goals
          ORDER BY sort_order ASC, created_at ASC",
     )?;
@@ -13,13 +13,14 @@ pub fn get_all_goals(conn: &Connection) -> Result<Vec<Goal>> {
         Ok(Goal {
             id: row.get(0)?,
             parent_id: row.get(1)?,
-            title: row.get(2)?,
-            description: row.get(3)?,
-            status: row.get(4)?,
-            target_date: row.get(5)?,
-            sort_order: row.get(6)?,
-            created_at: row.get(7)?,
-            updated_at: row.get(8)?,
+            project_id: row.get(2)?,
+            title: row.get(3)?,
+            description: row.get(4)?,
+            status: row.get(5)?,
+            target_date: row.get(6)?,
+            sort_order: row.get(7)?,
+            created_at: row.get(8)?,
+            updated_at: row.get(9)?,
         })
     })?;
 
@@ -40,10 +41,11 @@ pub fn upsert_goal(conn: &Connection, goal: &Goal) -> Result<()> {
     let updated_at = now;
 
     conn.execute(
-        "INSERT INTO goals (id, parent_id, title, description, status, target_date, sort_order, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+        "INSERT INTO goals (id, parent_id, project_id, title, description, status, target_date, sort_order, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
          ON CONFLICT(id) DO UPDATE SET
             parent_id = excluded.parent_id,
+            project_id = excluded.project_id,
             title = excluded.title,
             description = excluded.description,
             status = excluded.status,
@@ -53,6 +55,7 @@ pub fn upsert_goal(conn: &Connection, goal: &Goal) -> Result<()> {
         params![
             goal.id,
             goal.parent_id,
+            goal.project_id,
             goal.title,
             goal.description,
             goal.status,
@@ -92,10 +95,11 @@ pub fn sync_goals(conn: &mut Connection, goals: &[Goal]) -> Result<()> {
             now
         };
         tx.execute(
-            "INSERT INTO goals (id, parent_id, title, description, status, target_date, sort_order, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)
+            "INSERT INTO goals (id, parent_id, project_id, title, description, status, target_date, sort_order, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
              ON CONFLICT(id) DO UPDATE SET
                 parent_id = excluded.parent_id,
+                project_id = excluded.project_id,
                 title = excluded.title,
                 description = excluded.description,
                 status = excluded.status,
@@ -105,6 +109,7 @@ pub fn sync_goals(conn: &mut Connection, goals: &[Goal]) -> Result<()> {
             params![
                 goal.id,
                 goal.parent_id,
+                goal.project_id,
                 goal.title,
                 goal.description,
                 goal.status,

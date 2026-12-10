@@ -96,8 +96,8 @@ pub fn serialize_note(note: &Note) -> String {
     if let Some(ref tid) = note.task_id {
         frontmatter.push_str(&format!("taskId: {}\n", tid));
     }
-    if let Some(ref pid) = note.action_plan_id {
-        frontmatter.push_str(&format!("actionPlanId: {}\n", pid));
+    if let Some(ref pid) = note.project_id {
+        frontmatter.push_str(&format!("projectId: {}\n", pid));
     }
     if let Some(ref cid) = note.calendar_event_id {
         frontmatter.push_str(&format!("calendarEventId: {}\n", cid));
@@ -118,7 +118,7 @@ pub fn parse_note_file(path: &Path, root: &Path) -> Option<Note> {
         .map(|s| s.to_string_lossy().to_string())
         .unwrap_or_else(|| "UNTITLED NOTE".to_string());
 
-    let (id, title, content, is_pinned, goal_id, task_id, action_plan_id, calendar_event_id) =
+    let (id, title, content, is_pinned, goal_id, task_id, project_id, calendar_event_id) =
         if let Some(stripped) = raw.strip_prefix("---") {
             if let Some(end_idx) = stripped.find("\n---") {
                 let fm_text = &stripped[..end_idx];
@@ -129,7 +129,7 @@ pub fn parse_note_file(path: &Path, root: &Path) -> Option<Note> {
                 let mut n_pin = false;
                 let mut n_goal = None;
                 let mut n_task = None;
-                let mut n_plan = None;
+                let mut n_project = None;
                 let mut n_cal = None;
 
                 for line in fm_text.lines() {
@@ -143,7 +143,7 @@ pub fn parse_note_file(path: &Path, root: &Path) -> Option<Note> {
                             "isPinned" => n_pin = v == "true" || v == "1",
                             "goalId" => n_goal = Some(v.to_string()),
                             "taskId" => n_task = Some(v.to_string()),
-                            "actionPlanId" => n_plan = Some(v.to_string()),
+                            "projectId" | "actionPlanId" => n_project = Some(v.to_string()),
                             "calendarEventId" => n_cal = Some(v.to_string()),
                             _ => {}
                         }
@@ -159,7 +159,7 @@ pub fn parse_note_file(path: &Path, root: &Path) -> Option<Note> {
                     n_pin,
                     n_goal,
                     n_task,
-                    n_plan,
+                    n_project,
                     n_cal,
                 )
             } else {
@@ -207,7 +207,7 @@ pub fn parse_note_file(path: &Path, root: &Path) -> Option<Note> {
         parent_id: None,
         goal_id,
         task_id,
-        action_plan_id,
+        project_id,
         calendar_event_id,
         title,
         content,

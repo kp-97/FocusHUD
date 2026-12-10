@@ -5,6 +5,7 @@ pub mod commands;
 pub mod db;
 pub mod diagnostics;
 pub mod dock;
+pub mod mcp;
 pub mod monitor;
 pub mod notes_storage;
 pub mod platform;
@@ -58,10 +59,13 @@ pub fn run() {
             commands::save_task,
             commands::delete_task,
             commands::sync_tasks,
-            commands::get_action_plans,
-            commands::save_action_plan,
-            commands::delete_action_plan,
-            commands::sync_action_plans,
+            commands::create_project,
+            commands::get_projects,
+            commands::get_project,
+            commands::update_project,
+            commands::delete_project,
+            commands::open_project_folder,
+            commands::pick_project_folder,
             commands::get_notes,
             commands::save_note,
             commands::delete_note,
@@ -107,6 +111,17 @@ pub fn run() {
             commands::get_ai_config,
             commands::save_ai_config,
             commands::sync_pomodoro_state,
+            commands::get_mcp_server_config,
+            commands::save_mcp_server_config,
+            commands::get_mcp_server_status,
+            commands::start_mcp_server,
+            commands::stop_mcp_server,
+            commands::get_mcp_client_servers,
+            commands::save_mcp_client_servers,
+            commands::get_mcp_client_statuses,
+            commands::test_mcp_client_server,
+            commands::refresh_mcp_client_servers,
+            commands::get_mcp_client_tools,
         ])
         .setup(|app| {
             let conn = db::init_db(app.handle())?;
@@ -123,6 +138,36 @@ pub fn run() {
                 &split_settings.startup_window_mode,
             );
             app.manage(db::DbState(std::sync::Mutex::new(conn)));
+
+            let mcp_state = mcp::McpState::new();
+            let saved_mcp_clients = commands::mcp::load_client_servers_from_db(app.handle());
+            mcp_state.client.set_configs(saved_mcp_clients);
+            let saved_mcp_server_cfg = commands::mcp::load_server_config_from_db(app.handle());
+            app.manage(mcp_state);
+
+            if saved_mcp_server_cfg.enabled {
+                let app_handle = app.handle().clone();
+                tauri::async_runtime::spawn(async move {
+                    let state = app_handle.state::<mcp::McpState>();
+                    let provider = commands::mcp::make_app_db_provider(app_handle.clone());
+                    let _ = state
+                        .server
+                        .start_with_provider(
+                            saved_mcp_server_cfg,
+                            provider,
+                            Some(app_handle.clone()),
+                        )
+                        .await;
+                });
+            }
+
+            let client_refresh_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                let state = client_refresh_handle.state::<mcp::McpState>();
+                if state.client.get_configs().iter().any(|c| c.enabled) {
+                    let _ = state.client.refresh_all().await;
+                }
+            });
 
             platform::configure_dock_windows(app.handle(), boot_state);
             platform::init_window_snapping(app.handle());

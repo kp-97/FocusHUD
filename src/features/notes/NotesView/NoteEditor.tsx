@@ -22,7 +22,7 @@ interface NoteEditorProps {
   onChangeContent: (content: string) => void;
   onTogglePin: () => void;
   onDeleteNote: () => void;
-  onChangeLink: (links: { goalId?: string | null; taskId?: string | null; actionPlanId?: string | null }) => void;
+  onChangeLink: (links: { goalId?: string | null; taskId?: string | null; projectId?: string | null }) => void;
   saveStatus: "saved" | "saving";
   onBackToList?: () => void;
   isCompact?: boolean;
@@ -243,7 +243,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
         <NoteContextLinker
           goalId={note.goalId}
           taskId={note.taskId}
-          actionPlanId={note.actionPlanId}
+          projectId={note.projectId}
           onChangeLink={onChangeLink}
         />
       </div>
@@ -314,7 +314,7 @@ export const NoteEditor: React.FC<NoteEditorProps> = ({
       </div>
 
       {/* Footer Metadata Status Bar */}
-      <div className="flex items-center justify-between px-2.5 py-1 border-t border-cyan-500/20 bg-black/40 text-[10px] font-mono text-cyan-500/60 shrink-0">
+      <div className="flex items-center justify-between px-2.5 py-1 border-t border-cyan-500/20 bg-black/40 text-[10px] tabular-nums text-cyan-500/60 shrink-0">
         <div className="flex items-center gap-2">
           <span>{wordCount} words</span>
           <span>•</span>

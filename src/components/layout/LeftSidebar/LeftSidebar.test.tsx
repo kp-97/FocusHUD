@@ -200,7 +200,7 @@ describe("LeftSidebar component", () => {
         { id: "chat", label: "AI CHAT", visible: true },
         { id: "goals", label: "GOALS", visible: true },
         { id: "tasks", label: "TASKS", visible: true },
-        { id: "action_plans", label: "ACTION PLANS", visible: true },
+        { id: "projects", label: "PROJECTS", visible: true },
         { id: "kanban", label: "KANBAN", visible: true },
       ])
     );

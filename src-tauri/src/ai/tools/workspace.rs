@@ -157,6 +157,7 @@ pub fn create_task(conn: &Connection, args: &serde_json::Value) -> Result<String
         id: id.clone(),
         parent_id: None,
         goal_id: None,
+        project_id: None,
         title: title.clone(),
         description,
         status: "todo".to_string(),
@@ -240,6 +241,7 @@ pub fn create_goal(conn: &Connection, args: &serde_json::Value) -> Result<String
     let goal = Goal {
         id: id.clone(),
         parent_id: None,
+        project_id: None,
         title: title.clone(),
         description,
         status: "active".to_string(),

@@ -65,7 +65,7 @@ export const NotesTab: React.FC = () => {
             <HardDrive className="w-3.5 h-3.5 text-cyan-400" />
             MARKDOWN STORAGE DIRECTORY
           </span>
-          <span className="text-[10px] font-mono text-cyan-400/70">
+          <span className="text-[10px] text-cyan-400/70">
             HYBRID ARCHITECTURE
           </span>
         </div>
@@ -86,7 +86,7 @@ export const NotesTab: React.FC = () => {
               <div
                 data-testid="current-notes-path"
                 title={currentPath || "Default LocalAppData directory"}
-                className="text-xs font-mono text-cyan-100 truncate"
+                className="text-xs text-cyan-100 truncate"
               >
                 {currentPath || "Default LocalAppData directory"}
               </div>

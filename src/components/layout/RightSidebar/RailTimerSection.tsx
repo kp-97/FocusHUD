@@ -65,7 +65,7 @@ export const RailTimerSection: React.FC = () => {
 
         <div className="absolute inset-0 flex flex-col items-center justify-center">
           <span
-            className="font-tech text-[9px] font-bold tracking-tighter"
+            className="font-tech text-[9px] font-bold tracking-tighter tabular-nums"
             style={{ color: timerTextColor }}
           >
             {minutes}m
@@ -74,7 +74,7 @@ export const RailTimerSection: React.FC = () => {
       </div>
 
       <div
-        className="text-[10px] font-tech font-bold tracking-tight"
+        className="text-[10px] font-tech font-bold tracking-tight tabular-nums"
         style={{ color: timerTextColor }}
       >
         {timeFormatted}
@@ -149,14 +149,14 @@ export const RailTimerSection: React.FC = () => {
             );
           })}
         </div>
-        <span className="text-[7.5px] font-tech text-amber-300 font-semibold mt-0.5">
+        <span className="text-[7.5px] font-tech text-amber-300 font-semibold mt-0.5 tabular-nums">
           {cycle}/{totalCycles}
         </span>
       </div>
 
       {/* 4. Completed Today Badge */}
       <div
-        className="flex items-center gap-0.5 text-[8px] font-tech text-amber-300/90 pt-0.5"
+        className="flex items-center gap-0.5 text-[8px] font-tech tabular-nums text-amber-300/90 pt-0.5"
         title={`Completed today: ${dailyStats.completedPomodoros} sessions (${dailyStats.totalFocusMinutes}m)`}
       >
         <Check className="w-2.5 h-2.5 text-amber-400" />

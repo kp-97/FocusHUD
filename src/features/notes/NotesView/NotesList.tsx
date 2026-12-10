@@ -6,7 +6,7 @@ import {
   Trash2,
   Target,
   CheckSquare,
-  Workflow,
+  FolderKanban,
   FileText,
   X,
   Folder,
@@ -78,10 +78,10 @@ export const NotesList: React.FC<NotesListProps> = ({
   // Filter notes according to selected tab, folder, and search query
   const filteredNotes = notes.filter((n) => {
     // Tab filter
-    if (filter === "standalone" && (n.goalId || n.taskId || n.actionPlanId)) {
+    if (filter === "standalone" && (n.goalId || n.taskId || n.projectId)) {
       return false;
     }
-    if (filter === "linked" && !n.goalId && !n.taskId && !n.actionPlanId) {
+    if (filter === "linked" && !n.goalId && !n.taskId && !n.projectId) {
       return false;
     }
 
@@ -148,14 +148,14 @@ export const NotesList: React.FC<NotesListProps> = ({
         </span>
       );
     }
-    if (note.actionPlanId) {
+    if (note.projectId) {
       return (
         <span
-          title="Linked to Action Plan"
+          title="Linked to Project"
           className="inline-flex items-center gap-0.5 px-1 py-0.2 rounded bg-purple-950/80 border border-purple-500/40 text-[9px] font-tech text-purple-300 shrink-0"
         >
-          <Workflow className="w-2.5 h-2.5 text-purple-400" />
-          PLAN
+          <FolderKanban className="w-2.5 h-2.5 text-purple-400" />
+          PROJECT
         </span>
       );
     }
@@ -188,7 +188,7 @@ export const NotesList: React.FC<NotesListProps> = ({
               NOTES
             </span>
           )}
-          <span className="text-[10px] font-mono text-cyan-400/60 bg-cyan-950/80 px-1 rounded border border-cyan-500/20">
+          <span className="text-[10px] tabular-nums text-cyan-400/60 bg-cyan-950/80 px-1 rounded border border-cyan-500/20">
             {filteredNotes.length}
           </span>
         </div>
@@ -358,7 +358,7 @@ export const NotesList: React.FC<NotesListProps> = ({
                     </span>
                   </div>
 
-                  <span className="text-[9px] font-mono text-cyan-500/60 shrink-0">
+                  <span className="text-[9px] tabular-nums text-cyan-500/60 shrink-0">
                     {formatTimestamp(note.updatedAt)}
                   </span>
                 </div>
@@ -370,7 +370,7 @@ export const NotesList: React.FC<NotesListProps> = ({
 
                 {/* Relative path indicator if inside subfolder */}
                 {note.relativePath && note.relativePath.includes("/") && (
-                  <div className="text-[9px] font-mono text-cyan-500/60 flex items-center gap-1 truncate mb-0.5">
+                  <div className="text-[9px] text-cyan-500/60 flex items-center gap-1 truncate mb-0.5">
                     <Folder className="w-2.5 h-2.5 text-cyan-400/50 shrink-0" />
                     <span className="truncate">{note.relativePath}</span>
                   </div>

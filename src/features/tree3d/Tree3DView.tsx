@@ -148,7 +148,7 @@ export const Tree3DView: React.FC<Tree3DViewProps> = ({
             <span className="text-cyan-500/60">CLICK NODE OR USE ARROW KEYS</span>
           )}
         </span>
-        <span className="text-cyan-500/60 font-mono tracking-tighter">
+        <span className="text-cyan-500/60 tabular-nums tracking-tighter">
           [↑/↓ LEVEL · ←/→ ROTATE]
         </span>
       </div>

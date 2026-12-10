@@ -14,6 +14,7 @@ import {
   loadAiSettings,
   abortChatStream,
 } from "../../services/aiService";
+import { fetchActiveMcpTools } from "../../services/mcpService";
 import { handleToolExecution, formatToolFallbackResponse } from "./chatToolUtils";
 import {
   MAX_AGENT_DEPTH,
@@ -175,8 +176,14 @@ class ChatCoordinator {
     this.notifySubscribers();
 
     const settings = loadAiSettings();
+    const mcpTools = settings.enableTools ? await fetchActiveMcpTools() : [];
     const toolsToOffer = settings.enableTools
-      ? DEFAULT_AI_TOOLS.filter((t) => t.name !== "get_system_diagnostics" || settings.enableContext)
+      ? [
+          ...DEFAULT_AI_TOOLS.filter(
+            (t) => t.name !== "get_system_diagnostics" || settings.enableContext
+          ),
+          ...mcpTools,
+        ]
       : undefined;
 
     try {
@@ -339,8 +346,14 @@ class ChatCoordinator {
         this.notifySubscribers();
 
         const settings = loadAiSettings();
+        const mcpTools = settings.enableTools ? await fetchActiveMcpTools() : [];
         const toolsToOffer = settings.enableTools
-          ? DEFAULT_AI_TOOLS.filter((t) => t.name !== "get_system_diagnostics" || settings.enableContext)
+          ? [
+              ...DEFAULT_AI_TOOLS.filter(
+                (t) => t.name !== "get_system_diagnostics" || settings.enableContext
+              ),
+              ...mcpTools,
+            ]
           : undefined;
 
         try {

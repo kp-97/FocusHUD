@@ -373,7 +373,7 @@ export const Tooltip: React.FC<TooltipProps> = ({
             <div className={`hud-tooltip-notch ${notchStyles} ${themeStyles.notch}`} />
             <span className="hud-tooltip-content font-semibold">{content}</span>
             {shortcut && (
-              <kbd className={`hud-tooltip-shortcut text-[10px] px-1 py-0.5 rounded border ml-1 font-mono ${themeStyles.shortcut}`}>
+              <kbd className={`hud-tooltip-shortcut text-[10px] px-1 py-0.5 rounded border ml-1 ${themeStyles.shortcut}`}>
                 {shortcut}
               </kbd>
             )}

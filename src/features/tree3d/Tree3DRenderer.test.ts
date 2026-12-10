@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Tree3DRenderer, TreeNode3D } from "./Tree3DRenderer";
+import { renderNodes } from "./tree3DDrawing";
 
 describe("Tree3DRenderer class", () => {
   let canvas: HTMLCanvasElement;
@@ -199,6 +200,26 @@ describe("Tree3DRenderer class", () => {
 
       renderer.destroy();
       expect(cancelSpy).toHaveBeenCalled();
+    });
+
+    it("uses active --hud-font-family CSS variable for canvas node labels", () => {
+      document.documentElement.style.setProperty("--hud-font-family", "'Poppins', sans-serif");
+      const nodes = Tree3DRenderer.flattenTreeTo3D(sampleTree);
+      const mockProject = () => ({ px: 100, py: 100, scale: 1, zOrder: 10 });
+
+      renderNodes(
+        mockContext as CanvasRenderingContext2D,
+        600,
+        400,
+        nodes,
+        "root-1",
+        null,
+        "#00e5ff",
+        mockProject
+      );
+
+      expect(mockContext.font).toContain("'Poppins', sans-serif");
+      document.documentElement.style.removeProperty("--hud-font-family");
     });
   });
 });

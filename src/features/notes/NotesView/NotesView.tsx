@@ -27,7 +27,7 @@ const toDbPayload = (n: NoteItem) => ({
   parentId: n.parentId || null,
   goalId: n.goalId || null,
   taskId: n.taskId || null,
-  actionPlanId: n.actionPlanId || null,
+  projectId: n.projectId || null,
   calendarEventId: n.calendarEventId || null,
   title: n.title,
   content: n.content,
@@ -216,13 +216,13 @@ export const NotesView: React.FC<NotesViewProps> = ({
   const handleChangeLink = (links: {
     goalId?: string | null;
     taskId?: string | null;
-    actionPlanId?: string | null;
+    projectId?: string | null;
   }) => {
     updateNote((prev) => ({
       ...prev,
       goalId: links.goalId !== undefined ? links.goalId : prev.goalId,
       taskId: links.taskId !== undefined ? links.taskId : prev.taskId,
-      actionPlanId: links.actionPlanId !== undefined ? links.actionPlanId : prev.actionPlanId,
+      projectId: links.projectId !== undefined ? links.projectId : prev.projectId,
     }));
   };
 
@@ -398,7 +398,7 @@ export const NotesView: React.FC<NotesViewProps> = ({
             <ArrowLeft className="w-3.5 h-3.5" />
             <span>RETURN TO MONITORING</span>
           </button>
-          <span className="text-cyan-500/60 font-mono text-[9px]">LEFT DOCK</span>
+          <span className="text-cyan-500/60 text-[9px]">LEFT DOCK</span>
         </div>
       )}
       {/* Responsive layout: unified container to prevent unmounting NoteEditor across width thresholds */}

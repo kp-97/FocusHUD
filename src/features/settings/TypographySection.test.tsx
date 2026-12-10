@@ -7,6 +7,11 @@ describe("TypographySection component", () => {
   beforeEach(() => {
     localStorage.clear();
     document.documentElement.removeAttribute("data-font");
+    document.documentElement.style.removeProperty("--hud-font-family");
+    document.documentElement.style.removeProperty("--hud-font-hud");
+    document.documentElement.style.removeProperty("--hud-font-tech");
+    document.documentElement.style.removeProperty("--hud-font-orbitron");
+    document.documentElement.style.removeProperty("--font-sans");
     vi.restoreAllMocks();
   });
 
@@ -26,7 +31,7 @@ describe("TypographySection component", () => {
     expect(screen.getByLabelText("Select font Theme Default")).toBeInTheDocument();
   });
 
-  it("selects a font and updates active indicator and localStorage", () => {
+  it("selects a font and updates active indicator, localStorage, and all DOM font CSS variables", () => {
     render(<TypographySection />);
 
     const poppinsCard = screen.getByLabelText("Select font Poppins");
@@ -35,9 +40,24 @@ describe("TypographySection component", () => {
     expect(screen.getByText("ACTIVE: POPPINS")).toBeInTheDocument();
     expect(localStorage.getItem(FONT_STORAGE_KEY)).toBe("poppins");
     expect(document.documentElement.getAttribute("data-font")).toBe("poppins");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-family")).toBe(
+      "'Poppins', sans-serif"
+    );
+    expect(document.documentElement.style.getPropertyValue("--hud-font-hud")).toBe(
+      "'Poppins', sans-serif"
+    );
+    expect(document.documentElement.style.getPropertyValue("--hud-font-tech")).toBe(
+      "'Poppins', sans-serif"
+    );
+    expect(document.documentElement.style.getPropertyValue("--hud-font-orbitron")).toBe(
+      "'Poppins', sans-serif"
+    );
+    expect(document.documentElement.style.getPropertyValue("--font-sans")).toBe(
+      "'Poppins', sans-serif"
+    );
   });
 
-  it("restores theme default when clicking THEME DEFAULT reset button", () => {
+  it("restores theme default and clears all DOM font CSS variables when clicking THEME DEFAULT reset button", () => {
     localStorage.setItem(FONT_STORAGE_KEY, "roboto");
     render(<TypographySection />);
 
@@ -49,5 +69,21 @@ describe("TypographySection component", () => {
     expect(screen.getByText("ACTIVE: THEME DEFAULT")).toBeInTheDocument();
     expect(localStorage.getItem(FONT_STORAGE_KEY)).toBe("theme-default");
     expect(document.documentElement.getAttribute("data-font")).toBe("theme-default");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-family")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-hud")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-tech")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-orbitron")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--font-sans")).toBe("");
+  });
+
+  it("isolates per-card font previews including Theme Default using --hud-theme-font-default", () => {
+    localStorage.setItem(FONT_STORAGE_KEY, "merriweather");
+    render(<TypographySection />);
+
+    const themeDefaultLabel = screen.getByText("Theme Default");
+    expect(themeDefaultLabel.style.fontFamily).toBe("var(--hud-theme-font-default)");
+
+    const poppinsLabel = screen.getByText("Poppins");
+    expect(poppinsLabel.style.fontFamily).toMatch(/['"]Poppins['"], sans-serif/);
   });
 });

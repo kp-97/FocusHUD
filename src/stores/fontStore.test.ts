@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import {
+  FONTS,
   FONT_LIST,
   FONT_STORAGE_KEY,
   getStoredFont,
@@ -13,8 +14,10 @@ describe("fontStore", () => {
     localStorage.clear();
     document.documentElement.removeAttribute("data-font");
     document.documentElement.style.removeProperty("--hud-font-family");
-    document.documentElement.style.removeProperty("--hud-user-font-family");
     document.documentElement.style.removeProperty("--hud-font-hud");
+    document.documentElement.style.removeProperty("--hud-font-tech");
+    document.documentElement.style.removeProperty("--hud-font-orbitron");
+    document.documentElement.style.removeProperty("--font-sans");
     vi.restoreAllMocks();
   });
 
@@ -45,28 +48,43 @@ describe("fontStore", () => {
     expect(getStoredFont()).toBe("theme-default");
   });
 
-  it("applies theme-default by removing custom CSS variables from document element", () => {
+  it("uses CSS variable for theme-default preview font family", () => {
+    expect(FONTS["theme-default"].fontFamily).toBe("var(--hud-theme-font-default)");
+  });
+
+  it("applies theme-default by removing all custom font CSS variables from document element", () => {
     document.documentElement.style.setProperty("--hud-font-family", "CustomFont");
     document.documentElement.style.setProperty("--hud-font-hud", "CustomFont");
+    document.documentElement.style.setProperty("--hud-font-tech", "CustomFont");
+    document.documentElement.style.setProperty("--hud-font-orbitron", "CustomFont");
+    document.documentElement.style.setProperty("--font-sans", "CustomFont");
     applyFontToDom("theme-default");
 
     expect(document.documentElement.getAttribute("data-font")).toBe("theme-default");
     expect(document.documentElement.style.getPropertyValue("--hud-font-family")).toBe("");
-    expect(document.documentElement.style.getPropertyValue("--hud-user-font-family")).toBe("");
     expect(document.documentElement.style.getPropertyValue("--hud-font-hud")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-tech")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--hud-font-orbitron")).toBe("");
+    expect(document.documentElement.style.getPropertyValue("--font-sans")).toBe("");
   });
 
-  it("applies specific font to document element with CSS variables", () => {
+  it("applies specific font to document element across all typography CSS variables", () => {
     applyFontToDom("montserrat");
 
     expect(document.documentElement.getAttribute("data-font")).toBe("montserrat");
     expect(document.documentElement.style.getPropertyValue("--hud-font-family")).toBe(
       "'Montserrat', sans-serif"
     );
-    expect(document.documentElement.style.getPropertyValue("--hud-user-font-family")).toBe(
+    expect(document.documentElement.style.getPropertyValue("--hud-font-hud")).toBe(
       "'Montserrat', sans-serif"
     );
-    expect(document.documentElement.style.getPropertyValue("--hud-font-hud")).toBe(
+    expect(document.documentElement.style.getPropertyValue("--hud-font-tech")).toBe(
+      "'Montserrat', sans-serif"
+    );
+    expect(document.documentElement.style.getPropertyValue("--hud-font-orbitron")).toBe(
+      "'Montserrat', sans-serif"
+    );
+    expect(document.documentElement.style.getPropertyValue("--font-sans")).toBe(
       "'Montserrat', sans-serif"
     );
   });

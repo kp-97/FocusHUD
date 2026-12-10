@@ -3,9 +3,9 @@
  * Manages seed/mock entities, localStorage caching, and SQLite synchronization triggers.
  */
 
-import type { GoalNode, TaskItem, ActionPlanNode, CalendarEvent, NoteItem } from "../types/entities";
-import { isTauriEnvironment, syncGoals, syncTasks, syncActionPlans, syncNotes, syncCalendarEvents } from "../services/dbService";
-import { treeToGoalsFlat, treeToTasksFlat, treeToActionPlansFlat, appEventsToDb } from "../services/dbAdapters";
+import type { GoalNode, TaskItem, ProjectItem, CalendarEvent, NoteItem } from "../types/entities";
+import { isTauriEnvironment, syncGoals, syncTasks, syncNotes, syncCalendarEvents } from "../services/dbService";
+import { treeToGoalsFlat, treeToTasksFlat, appEventsToDb } from "../services/dbAdapters";
 import { getTodayDateString } from "../utils/formatters";
 
 export const getTodayString = getTodayDateString;
@@ -131,49 +131,14 @@ export const saveTasks = (tasks: TaskItem[]) => {
   }
 };
 
-// Initial Action Plans
-export const DEFAULT_ACTION_PLANS: ActionPlanNode[] = [
-  {
-    id: "ap1",
-    title: "PRODUCTIVITY WORKSPACE PIPELINE",
-    completed: false,
-    children: [
-      {
-        id: "ap1-1",
-        title: "PHASE 1: DESKTOP WORK AREA SNAP",
-        completed: true,
-        completedAt: getTodayString(),
-        children: [
-          { id: "ap1-1-1", title: "SYSTEMPARAMETERSINFO HOOK", completed: true, completedAt: getTodayString() },
-          { id: "ap1-1-2", title: "ZERO-GUTTER BOUNDARY CLIPPING", completed: true, completedAt: getTodayString() },
-        ],
-      },
-      {
-        id: "ap1-2",
-        title: "PHASE 2: DUAL HUD TELEMETRY EXPANSION",
-        completed: false,
-        children: [
-          { id: "ap1-2-1", title: "DIAGNOSTICS PINNED FOOTER", completed: true, completedAt: getTodayString() },
-          { id: "ap1-2-2", title: "3D TREE HIERARCHY CANVAS", completed: false },
-        ],
-      },
-      {
-        id: "ap1-3",
-        title: "PHASE 3: LOCAL LLM STREAMING DISPATCH",
-        completed: false,
-      },
-    ],
-  },
-];
+// Initial Projects (browser-mode fallback when SQLite is unavailable)
+export const DEFAULT_PROJECTS: ProjectItem[] = [];
 
-export const loadActionPlans = (): ActionPlanNode[] =>
-  loadEntity("focushud_action_plans", DEFAULT_ACTION_PLANS);
+export const loadProjects = (): ProjectItem[] =>
+  loadEntity("focushud_projects", DEFAULT_PROJECTS);
 
-export const saveActionPlans = (plans: ActionPlanNode[]) => {
-  localStorage.setItem("focushud_action_plans", JSON.stringify(plans));
-  if (isTauriEnvironment()) {
-    syncActionPlans(treeToActionPlansFlat(plans)).catch(() => {});
-  }
+export const saveProjects = (projects: ProjectItem[]) => {
+  localStorage.setItem("focushud_projects", JSON.stringify(projects));
 };
 
 // Initial Calendar Events

@@ -7,7 +7,8 @@ use crate::db::queries::{
     get_chat_sessions as db_get_sessions, replace_chat_messages as db_replace_messages,
     save_chat_message as db_save_message, save_chat_session as db_save_session,
 };
-use tauri::{AppHandle, command};
+use crate::mcp::{McpState, is_mcp_tool_name};
+use tauri::{AppHandle, State, command};
 
 #[command]
 pub async fn stream_chat_completion(
@@ -64,7 +65,19 @@ pub fn replace_chat_messages(
 }
 
 #[command]
-pub fn execute_ai_tool(app: AppHandle, name: String, arguments: String) -> Result<String, String> {
+pub async fn execute_ai_tool(
+    app: AppHandle,
+    mcp_state: State<'_, McpState>,
+    name: String,
+    arguments: String,
+) -> Result<String, String> {
+    if is_mcp_tool_name(name.trim()) {
+        return mcp_state
+            .client
+            .call_remote_tool(name.trim(), &arguments)
+            .await;
+    }
+
     let conn = init_db(&app).map_err(|e| e.to_string())?;
     let result_str = execute_tool(&conn, &name, &arguments)?;
 

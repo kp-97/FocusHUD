@@ -4,23 +4,23 @@ import {
   isTauriEnvironment,
   fetchGoals,
   fetchTasks,
-  fetchActionPlans,
+  fetchProjects,
   fetchCalendarEvents,
   fetchNotes,
   DbGoal,
   DbTask,
-  DbActionPlan,
+  DbProject,
   DbCalendarEvent,
   DbNote,
 } from "../services/dbService";
-import { GoalNode, TaskItem, ActionPlanNode, CalendarEvent, NoteItem } from "../types/hud";
+import { GoalNode, TaskItem, ProjectItem, CalendarEvent, NoteItem } from "../types/hud";
 import {
   loadGoals,
   saveGoals,
   loadTasks,
   saveTasks,
-  loadActionPlans,
-  saveActionPlans,
+  loadProjects,
+  saveProjects,
   loadEvents,
   saveEvents,
   loadNotes,
@@ -29,13 +29,13 @@ import {
 import {
   dbGoalsToTree,
   dbTasksToTree,
-  dbActionPlansToTree,
+  dbProjectsToApp,
   dbEventsToApp,
   dbNotesToApp,
 } from "../services/dbAdapters";
 
 export interface SyncEntityOptions<TApp, TDb> {
-  entity: "goals" | "tasks" | "action_plans" | "notes" | "calendar_events";
+  entity: "goals" | "tasks" | "projects" | "notes" | "calendar_events";
   loadInitial: () => TApp;
   fetchDb: () => Promise<TDb[]>;
   adapter: (db: TDb[]) => TApp;
@@ -65,7 +65,10 @@ export function useSyncEntity<TApp, TDb>({
         if (
           active &&
           dbItems &&
-          (!Array.isArray(dbItems) || dbItems.length > 0 || entity === "notes")
+          (!Array.isArray(dbItems) ||
+            dbItems.length > 0 ||
+            entity === "notes" ||
+            entity === "projects")
         ) {
           const adapted = adapter(dbItems);
           setData((prev) => (mergeFn ? mergeFn(prev, adapted) : adapted));
@@ -138,19 +141,19 @@ export function useSyncTasks(): [
 }
 
 /**
- * Hook for Action Plans state synchronized with SQLite and cross-window events.
+ * Hook for Projects state synchronized with SQLite and cross-window events.
  */
-export function useSyncActionPlans(): [
-  ActionPlanNode[],
-  (next: ActionPlanNode[]) => void,
-  React.Dispatch<React.SetStateAction<ActionPlanNode[]>>
+export function useSyncProjects(): [
+  ProjectItem[],
+  (next: ProjectItem[]) => void,
+  React.Dispatch<React.SetStateAction<ProjectItem[]>>
 ] {
-  return useSyncEntity<ActionPlanNode[], DbActionPlan>({
-    entity: "action_plans",
-    loadInitial: loadActionPlans,
-    fetchDb: fetchActionPlans,
-    adapter: dbActionPlansToTree,
-    saveFn: saveActionPlans,
+  return useSyncEntity<ProjectItem[], DbProject>({
+    entity: "projects",
+    loadInitial: loadProjects,
+    fetchDb: fetchProjects,
+    adapter: dbProjectsToApp,
+    saveFn: saveProjects,
   });
 }
 

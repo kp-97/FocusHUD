@@ -36,7 +36,7 @@ export const DiagnosticsCard: React.FC<DiagnosticsCardProps> = ({
             SYSTEM STATS
           </span>
           {collapsed && diag && (
-            <span className="text-[9px] font-tech text-cyan-400/70 normal-case ml-1 truncate">
+            <span className="text-[9px] font-tech tabular-nums text-cyan-400/70 normal-case ml-1 truncate">
               CPU {Math.round(diag.cpu_usage)}% · RAM {Math.round(diag.ram_usage)}%
             </span>
           )}
@@ -64,7 +64,7 @@ export const DiagnosticsCard: React.FC<DiagnosticsCardProps> = ({
               <span className="flex items-center gap-1.5">
                 <Cpu className="w-3 h-3 text-cyan-400" /> CPU USAGE
               </span>
-              <span className="font-bold text-cyan-200 font-tech">
+              <span className="font-bold text-cyan-200 font-tech tabular-nums">
                 {diag ? `${diag.cpu_usage.toFixed(1)}%` : "--%"}
               </span>
             </div>
@@ -85,7 +85,7 @@ export const DiagnosticsCard: React.FC<DiagnosticsCardProps> = ({
                   <span className="flex items-center gap-1.5">
                     <Activity className="w-3 h-3 text-cyan-400" /> GPU USAGE
                   </span>
-                  <span className="font-bold text-cyan-200 font-tech">
+                  <span className="font-bold text-cyan-200 font-tech tabular-nums">
                     {diag.gpu_usage !== null && diag.gpu_usage !== undefined
                       ? `${diag.gpu_usage.toFixed(0)}%`
                       : "0%"}
@@ -106,7 +106,7 @@ export const DiagnosticsCard: React.FC<DiagnosticsCardProps> = ({
                   <span className="flex items-center gap-1.5">
                     <Layers className="w-3 h-3 text-cyan-400" /> VRAM USAGE
                   </span>
-                  <span className="font-bold text-cyan-200 font-tech">
+                  <span className="font-bold text-cyan-200 font-tech tabular-nums">
                     {diag.vram_used_bytes && diag.vram_total_bytes
                       ? `${(diag.vram_used_bytes / 1073741824).toFixed(1)} / ${(diag.vram_total_bytes / 1073741824).toFixed(1)} GB`
                       : diag.vram_usage !== null && diag.vram_usage !== undefined
@@ -141,7 +141,7 @@ export const DiagnosticsCard: React.FC<DiagnosticsCardProps> = ({
               <span className="flex items-center gap-1.5">
                 <HardDrive className="w-3 h-3 text-cyan-400" /> RAM USAGE
               </span>
-              <span className="font-bold text-cyan-200 font-tech">
+              <span className="font-bold text-cyan-200 font-tech tabular-nums">
                 {diag
                   ? `${(diag.ram_used_bytes / 1073741824).toFixed(1)} / ${(diag.ram_total_bytes / 1073741824).toFixed(1)} GB`
                   : "--"}

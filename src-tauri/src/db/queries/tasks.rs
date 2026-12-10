@@ -4,7 +4,7 @@ use rusqlite::{Connection, Result, params};
 
 pub fn get_all_tasks(conn: &Connection) -> Result<Vec<Task>> {
     let mut stmt = conn.prepare(
-        "SELECT id, parent_id, goal_id, title, description, status, priority, due_date, estimated_minutes, sort_order, created_at, updated_at
+        "SELECT id, parent_id, goal_id, project_id, title, description, status, priority, due_date, estimated_minutes, sort_order, created_at, updated_at
          FROM tasks
          ORDER BY sort_order ASC, created_at ASC",
     )?;
@@ -14,15 +14,16 @@ pub fn get_all_tasks(conn: &Connection) -> Result<Vec<Task>> {
             id: row.get(0)?,
             parent_id: row.get(1)?,
             goal_id: row.get(2)?,
-            title: row.get(3)?,
-            description: row.get(4)?,
-            status: row.get(5)?,
-            priority: row.get(6)?,
-            due_date: row.get(7)?,
-            estimated_minutes: row.get(8)?,
-            sort_order: row.get(9)?,
-            created_at: row.get(10)?,
-            updated_at: row.get(11)?,
+            project_id: row.get(3)?,
+            title: row.get(4)?,
+            description: row.get(5)?,
+            status: row.get(6)?,
+            priority: row.get(7)?,
+            due_date: row.get(8)?,
+            estimated_minutes: row.get(9)?,
+            sort_order: row.get(10)?,
+            created_at: row.get(11)?,
+            updated_at: row.get(12)?,
         })
     })?;
 
@@ -43,11 +44,12 @@ pub fn upsert_task(conn: &Connection, task: &Task) -> Result<()> {
     let updated_at = now;
 
     conn.execute(
-        "INSERT INTO tasks (id, parent_id, goal_id, title, description, status, priority, due_date, estimated_minutes, sort_order, created_at, updated_at)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+        "INSERT INTO tasks (id, parent_id, goal_id, project_id, title, description, status, priority, due_date, estimated_minutes, sort_order, created_at, updated_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
          ON CONFLICT(id) DO UPDATE SET
             parent_id = excluded.parent_id,
             goal_id = excluded.goal_id,
+            project_id = excluded.project_id,
             title = excluded.title,
             description = excluded.description,
             status = excluded.status,
@@ -60,6 +62,7 @@ pub fn upsert_task(conn: &Connection, task: &Task) -> Result<()> {
             task.id,
             task.parent_id,
             task.goal_id,
+            task.project_id,
             task.title,
             task.description,
             task.status,
@@ -101,11 +104,12 @@ pub fn sync_tasks(conn: &mut Connection, tasks: &[Task]) -> Result<()> {
             now
         };
         tx.execute(
-            "INSERT INTO tasks (id, parent_id, goal_id, title, description, status, priority, due_date, estimated_minutes, sort_order, created_at, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+            "INSERT INTO tasks (id, parent_id, goal_id, project_id, title, description, status, priority, due_date, estimated_minutes, sort_order, created_at, updated_at)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)
              ON CONFLICT(id) DO UPDATE SET
                 parent_id = excluded.parent_id,
                 goal_id = excluded.goal_id,
+                project_id = excluded.project_id,
                 title = excluded.title,
                 description = excluded.description,
                 status = excluded.status,
@@ -118,6 +122,7 @@ pub fn sync_tasks(conn: &mut Connection, tasks: &[Task]) -> Result<()> {
                 task.id,
                 task.parent_id,
                 task.goal_id,
+                task.project_id,
                 task.title,
                 task.description,
                 task.status,
