@@ -5,6 +5,7 @@ export interface ContextBreakdown {
   systemTokens: number;
   chatTokens: number;
   toolTokens: number;
+  freeTokens: number;
   totalTokens: number;
   maxTokens: number;
   pctUsed: number;
@@ -14,6 +15,7 @@ export interface ContextBreakdown {
   pctChatOfTotal: number;
   pctToolOfTotal: number;
   pctSystemOfTotal: number;
+  pctFreeOfTotal: number;
 }
 
 const MODEL_CONTEXT_LIMITS: Record<string, number> = {
@@ -86,20 +88,38 @@ export function calculateContextBreakdown(
   }
 
   const totalTokens = Math.max(1, systemTokens + chatTokens + toolTokens);
+  const freeTokens = Math.max(0, maxTokens - totalTokens);
   const pctUsed = Math.min(100, Math.round((totalTokens / maxTokens) * 1000) / 10);
 
   const pctChatOfUsed = Math.round((chatTokens / totalTokens) * 100);
   const pctToolOfUsed = Math.round((toolTokens / totalTokens) * 100);
   const pctSystemOfUsed = Math.max(0, 100 - pctChatOfUsed - pctToolOfUsed);
 
-  const pctChatOfTotal = Math.min(100, Math.round((chatTokens / maxTokens) * 1000) / 10);
-  const pctToolOfTotal = Math.min(100, Math.round((toolTokens / maxTokens) * 1000) / 10);
-  const pctSystemOfTotal = Math.min(100, Math.round((systemTokens / maxTokens) * 1000) / 10);
+  let pctChatOfTotal: number;
+  let pctToolOfTotal: number;
+  let pctSystemOfTotal: number;
+  let pctFreeOfTotal: number;
+
+  if (totalTokens >= maxTokens) {
+    pctChatOfTotal = pctChatOfUsed;
+    pctToolOfTotal = pctToolOfUsed;
+    pctSystemOfTotal = pctSystemOfUsed;
+    pctFreeOfTotal = 0;
+  } else {
+    pctChatOfTotal = Math.round((chatTokens / maxTokens) * 1000) / 10;
+    pctToolOfTotal = Math.round((toolTokens / maxTokens) * 1000) / 10;
+    pctSystemOfTotal = Math.round((systemTokens / maxTokens) * 1000) / 10;
+    pctFreeOfTotal = Math.max(
+      0,
+      Math.round((100 - pctChatOfTotal - pctToolOfTotal - pctSystemOfTotal) * 10) / 10
+    );
+  }
 
   return {
     systemTokens,
     chatTokens,
     toolTokens,
+    freeTokens,
     totalTokens,
     maxTokens,
     pctUsed,
@@ -109,5 +129,6 @@ export function calculateContextBreakdown(
     pctChatOfTotal,
     pctToolOfTotal,
     pctSystemOfTotal,
+    pctFreeOfTotal,
   };
 }

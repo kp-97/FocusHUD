@@ -152,21 +152,33 @@ export const RightRailContextMeter: React.FC = () => {
         </div>
 
         {/* Mini Multi-Segment Progress Bar */}
-        <div className="w-[36px] h-1.5 bg-black/60 rounded-full overflow-hidden flex border border-amber-500/30">
+        <div
+          data-testid="mini-context-bar"
+          className="w-[36px] h-1.5 bg-black/60 rounded-full overflow-hidden flex border border-amber-500/30"
+        >
           <div
-            style={{ width: `${Math.max(2, breakdown.pctChatOfUsed)}%` }}
+            data-testid="mini-bar-chat"
+            style={{ width: `${breakdown.pctChatOfTotal}%` }}
             className="h-full bg-cyan-400"
-            title={`Chat: ${breakdown.pctChatOfUsed}%`}
+            title={`Chat Messages: ${breakdown.chatTokens.toLocaleString()} tok (${breakdown.pctChatOfTotal}%)`}
           />
           <div
-            style={{ width: `${Math.max(2, breakdown.pctToolOfUsed)}%` }}
+            data-testid="mini-bar-tools"
+            style={{ width: `${breakdown.pctToolOfTotal}%` }}
             className="h-full bg-amber-400"
-            title={`Tools: ${breakdown.pctToolOfUsed}%`}
+            title={`Tool Context & Schema: ${breakdown.toolTokens.toLocaleString()} tok (${breakdown.pctToolOfTotal}%)`}
           />
           <div
-            style={{ width: `${Math.max(2, breakdown.pctSystemOfUsed)}%` }}
+            data-testid="mini-bar-system"
+            style={{ width: `${breakdown.pctSystemOfTotal}%` }}
             className="h-full bg-purple-400"
-            title={`System: ${breakdown.pctSystemOfUsed}%`}
+            title={`System & Time Prompt: ${breakdown.systemTokens.toLocaleString()} tok (${breakdown.pctSystemOfTotal}%)`}
+          />
+          <div
+            data-testid="mini-bar-free"
+            style={{ width: `${breakdown.pctFreeOfTotal}%` }}
+            className="h-full bg-emerald-400/25"
+            title={`Free Window Space: ${breakdown.freeTokens.toLocaleString()} tok (${breakdown.pctFreeOfTotal}%)`}
           />
         </div>
 
@@ -208,18 +220,33 @@ export const RightRailContextMeter: React.FC = () => {
           </div>
 
           {/* Full Segmented Context Bar */}
-          <div className="w-full h-2.5 bg-black/80 rounded overflow-hidden flex border border-amber-500/40 mb-3">
+          <div
+            data-testid="flyout-context-bar"
+            className="w-full h-2.5 bg-black/80 rounded overflow-hidden flex border border-amber-500/40 mb-3"
+          >
             <div
-              style={{ width: `${breakdown.pctChatOfUsed}%` }}
+              data-testid="flyout-bar-chat"
+              style={{ width: `${breakdown.pctChatOfTotal}%` }}
               className="h-full bg-cyan-400"
+              title={`Chat Messages: ${breakdown.chatTokens.toLocaleString()} tok (${breakdown.pctChatOfTotal}%)`}
             />
             <div
-              style={{ width: `${breakdown.pctToolOfUsed}%` }}
+              data-testid="flyout-bar-tools"
+              style={{ width: `${breakdown.pctToolOfTotal}%` }}
               className="h-full bg-amber-400"
+              title={`Tool Context & Schema: ${breakdown.toolTokens.toLocaleString()} tok (${breakdown.pctToolOfTotal}%)`}
             />
             <div
-              style={{ width: `${breakdown.pctSystemOfUsed}%` }}
+              data-testid="flyout-bar-system"
+              style={{ width: `${breakdown.pctSystemOfTotal}%` }}
               className="h-full bg-purple-400"
+              title={`System & Time Prompt: ${breakdown.systemTokens.toLocaleString()} tok (${breakdown.pctSystemOfTotal}%)`}
+            />
+            <div
+              data-testid="flyout-bar-free"
+              style={{ width: `${breakdown.pctFreeOfTotal}%` }}
+              className="h-full bg-emerald-400/25"
+              title={`Free Window Space: ${breakdown.freeTokens.toLocaleString()} tok (${breakdown.pctFreeOfTotal}%)`}
             />
           </div>
 
@@ -233,7 +260,7 @@ export const RightRailContextMeter: React.FC = () => {
               </div>
               <div className="tabular-nums text-right text-cyan-300">
                 <span>{breakdown.chatTokens.toLocaleString()} tok</span>
-                <span className="text-cyan-500/80 ml-1.5">({breakdown.pctChatOfUsed}%)</span>
+                <span className="text-cyan-500/80 ml-1.5">({breakdown.pctChatOfTotal}%)</span>
               </div>
             </div>
 
@@ -245,7 +272,7 @@ export const RightRailContextMeter: React.FC = () => {
               </div>
               <div className="tabular-nums text-right text-amber-300">
                 <span>{breakdown.toolTokens.toLocaleString()} tok</span>
-                <span className="text-amber-500/80 ml-1.5">({breakdown.pctToolOfUsed}%)</span>
+                <span className="text-amber-500/80 ml-1.5">({breakdown.pctToolOfTotal}%)</span>
               </div>
             </div>
 
@@ -257,17 +284,20 @@ export const RightRailContextMeter: React.FC = () => {
               </div>
               <div className="tabular-nums text-right text-purple-300">
                 <span>{breakdown.systemTokens.toLocaleString()} tok</span>
-                <span className="text-purple-500/80 ml-1.5">({breakdown.pctSystemOfUsed}%)</span>
+                <span className="text-purple-500/80 ml-1.5">({breakdown.pctSystemOfTotal}%)</span>
               </div>
             </div>
 
             {/* Remaining Capacity */}
-            <div className="pt-2 border-t border-amber-500/20 flex items-center justify-between text-amber-400/60">
-              <span>Free Window Space</span>
-              <span className="tabular-nums">
-                {(breakdown.maxTokens - breakdown.totalTokens).toLocaleString()} tok (
-                {(100 - breakdown.pctUsed).toFixed(1)}%)
-              </span>
+            <div className="pt-2 border-t border-amber-500/20 flex items-center justify-between text-emerald-300/80">
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-400/70" />
+                <span>Free Window Space</span>
+              </div>
+              <div className="tabular-nums text-right">
+                <span>{breakdown.freeTokens.toLocaleString()} tok</span>
+                <span className="text-emerald-400/70 ml-1.5">({breakdown.pctFreeOfTotal}%)</span>
+              </div>
             </div>
           </div>
         </div>
