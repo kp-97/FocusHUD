@@ -1,5 +1,5 @@
 import React from "react";
-import { Menu, Maximize2, Minimize2, Columns2, Combine } from "lucide-react";
+import { Menu, Maximize2, Minimize2, Columns2, Combine, Square, Columns3 } from "lucide-react";
 import { WindowModeState } from "../../../types/hud";
 import { Tooltip } from "../../ui/Tooltip";
 import { ThemeConfig } from "../../../stores/themeStore";
@@ -11,6 +11,8 @@ export interface LeftRailHeaderProps {
   windowState?: WindowModeState;
   isJoinedMode?: boolean;
   splitModeEnabled?: boolean;
+  isDualView?: boolean;
+  onToggleDualView?: (dual: boolean) => void;
   onClickFullscreen?: () => void;
   onClickExitFullscreen?: () => void;
   onClickSplit?: () => void;
@@ -25,6 +27,8 @@ export const LeftRailHeader: React.FC<LeftRailHeaderProps> = ({
   windowState,
   isJoinedMode,
   splitModeEnabled = false,
+  isDualView = false,
+  onToggleDualView,
   onClickFullscreen,
   onClickExitFullscreen,
   onClickSplit,
@@ -121,6 +125,44 @@ export const LeftRailHeader: React.FC<LeftRailHeaderProps> = ({
             ) : (
               <Combine className="w-4 h-4" />
             )}
+          </button>
+        </Tooltip>
+      )}
+
+      {/* 1 View / 2 Views Toggle (prominent in Fullscreen, Maximised, and Joined modes) */}
+      {(isJoinedMode || (windowState && windowState !== "split")) && onToggleDualView && (
+        <Tooltip
+          content={
+            isDualView
+              ? "Switch to Single View (1 View) (Ctrl+\\)"
+              : "Switch to Dual View (2 Views) (Ctrl+\\)"
+          }
+          side="right"
+          theme="cyan"
+        >
+          <button
+            onClick={() => onToggleDualView(!isDualView)}
+            data-testid="window-btn-dual-view-toggle"
+            aria-label={
+              isDualView
+                ? "Switch to Single View (1 View)"
+                : "Switch to Dual View (2 Views)"
+            }
+            aria-pressed={isDualView}
+            className={`relative w-8 h-8 flex items-center justify-center rounded transition cursor-pointer hover:scale-110 ${
+              isDualView
+                ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400 shadow-[0_0_8px_rgba(0,229,255,0.4)]"
+                : "text-cyan-400/70 hover:text-cyan-200 hover:bg-cyan-500/10"
+            }`}
+          >
+            {isDualView ? (
+              <Columns3 className="w-4 h-4" />
+            ) : (
+              <Square className="w-4 h-4" />
+            )}
+            <span className="absolute -bottom-0.5 -right-0.5 text-[8px] font-tech font-bold leading-none px-0.5 rounded bg-[#03070d] text-cyan-300 border border-cyan-500/40">
+              {isDualView ? "2" : "1"}
+            </span>
           </button>
         </Tooltip>
       )}
