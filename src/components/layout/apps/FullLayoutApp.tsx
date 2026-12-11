@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useEffect, useRef } from "react";
 import { LeftSidebar } from "../LeftSidebar/LeftSidebar";
 import { RightSidebar } from "../RightSidebar/RightSidebar";
 import { ResizeHandle } from "../ResizeHandle";
@@ -80,6 +80,18 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
 
   const isDraggingWindowRef = useRef(false);
   const lastDragPosRef = useRef({ x: 0, y: 0 });
+
+  useEffect(() => {
+    if (!isJoinedMode) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key === "\\") {
+        e.preventDefault();
+        handleToggleJointDualView(!isDualView);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isJoinedMode, isDualView, handleToggleJointDualView]);
 
   const handleTopBarPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button") || e.button !== 0) return;
@@ -259,6 +271,8 @@ export const FullLayoutApp: React.FC<FullLayoutAppProps> = ({ layout }) => {
           isCompact={isJoinedMode || leftWidth < 220}
           isJoinedMode={isJoinedMode}
           splitModeEnabled={splitModeEnabled}
+          isDualView={isDualView}
+          onToggleDualView={handleToggleJointDualView}
           windowState={windowState}
           onToggleCollapse={handleLeftToggleCollapse}
           onToggleLeftPane={handleToggleLeftPane}

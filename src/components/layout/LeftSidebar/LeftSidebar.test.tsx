@@ -481,4 +481,64 @@ describe("LeftSidebar component", () => {
     expect(buttons[0]).toHaveAttribute("data-testid", "left-rail-nav-calendar");
     expect(buttons[1]).toHaveAttribute("data-testid", "left-rail-nav-home");
   });
+
+  it("renders prominent 1-view / 2-view toggle in fullscreen and joined modes and hides it in split mode (Issue #164)", () => {
+    const handleToggleDualView = vi.fn();
+
+    const { rerender } = render(
+      <LeftSidebar
+        width={68}
+        activeNav="home"
+        isJoinedMode={true}
+        windowState="fullscreen"
+        isDualView={false}
+        onToggleDualView={handleToggleDualView}
+        onSelectNav={vi.fn()}
+      />
+    );
+
+    const toggleBtn = screen.getByTestId("window-btn-dual-view-toggle");
+    expect(toggleBtn).toBeInTheDocument();
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "false");
+    expect(toggleBtn).toHaveAttribute("aria-label", "Switch to Dual View (2 Views)");
+    expect(toggleBtn).toHaveTextContent("1");
+
+    fireEvent.click(toggleBtn);
+    expect(handleToggleDualView).toHaveBeenCalledWith(true);
+
+    // Rerender in 2-view mode
+    rerender(
+      <LeftSidebar
+        width={68}
+        activeNav="home"
+        isJoinedMode={true}
+        windowState="fullscreen"
+        isDualView={true}
+        onToggleDualView={handleToggleDualView}
+        onSelectNav={vi.fn()}
+      />
+    );
+
+    expect(toggleBtn).toHaveAttribute("aria-pressed", "true");
+    expect(toggleBtn).toHaveAttribute("aria-label", "Switch to Single View (1 View)");
+    expect(toggleBtn).toHaveTextContent("2");
+
+    fireEvent.click(toggleBtn);
+    expect(handleToggleDualView).toHaveBeenCalledWith(false);
+
+    // Hidden in Split mode
+    rerender(
+      <LeftSidebar
+        width={68}
+        activeNav="home"
+        isJoinedMode={false}
+        windowState="split"
+        isDualView={false}
+        onToggleDualView={handleToggleDualView}
+        onSelectNav={vi.fn()}
+      />
+    );
+
+    expect(screen.queryByTestId("window-btn-dual-view-toggle")).not.toBeInTheDocument();
+  });
 });

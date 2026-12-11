@@ -27,6 +27,8 @@ interface LeftSidebarProps {
   isDockMode?: boolean;
   isJoinedMode?: boolean;
   splitModeEnabled?: boolean;
+  isDualView?: boolean;
+  onToggleDualView?: (dual: boolean) => void;
   windowState?: WindowModeState;
   leftWidth?: number;
   rightWidth?: number;
@@ -48,6 +50,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
   isDockMode = false,
   isJoinedMode = false,
   splitModeEnabled = false,
+  isDualView = false,
+  onToggleDualView,
   windowState,
   leftWidth,
   rightWidth: _rightWidth,
@@ -336,6 +340,8 @@ export const LeftSidebar: React.FC<LeftSidebarProps> = ({
             windowState={windowState}
             isJoinedMode={isJoinedMode}
             splitModeEnabled={splitModeEnabled}
+            isDualView={isDualView}
+            onToggleDualView={onToggleDualView}
             onClickFullscreen={onClickFullscreen}
             onClickExitFullscreen={onClickExitFullscreen}
             onClickSplit={onClickSplit}

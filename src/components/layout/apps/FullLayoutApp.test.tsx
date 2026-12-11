@@ -17,6 +17,8 @@ vi.mock("../LeftSidebar/LeftSidebar", () => ({
     activeNav,
     isCompact,
     isJoinedMode,
+    isDualView,
+    onToggleDualView,
     onSelectNav,
     onOpenSettings,
     onClickJoin,
@@ -26,6 +28,8 @@ vi.mock("../LeftSidebar/LeftSidebar", () => ({
     activeNav: string;
     isCompact: boolean;
     isJoinedMode: boolean;
+    isDualView?: boolean;
+    onToggleDualView?: (dual: boolean) => void;
     onSelectNav: (nav: string) => void;
     onOpenSettings: (tab?: string) => void;
     onClickJoin: () => void;
@@ -37,11 +41,15 @@ vi.mock("../LeftSidebar/LeftSidebar", () => ({
       data-active-nav={activeNav}
       data-compact={String(isCompact)}
       data-joined={String(isJoinedMode)}
+      data-dual-view={String(Boolean(isDualView))}
     >
       <button onClick={() => onSelectNav("tasks")}>Select Tasks</button>
       <button onClick={() => onOpenSettings("appearance")}>Open Settings</button>
       <button onClick={onClickJoin}>Join Mode</button>
       <button onClick={onClickSplit}>Split Mode</button>
+      {onToggleDualView && (
+        <button onClick={() => onToggleDualView(!isDualView)}>Toggle Dual View Rail</button>
+      )}
     </aside>
   ),
 }));
@@ -440,5 +448,32 @@ describe("FullLayoutApp", () => {
 
     render(<FullLayoutApp layout={layout} />);
     expect(screen.queryByTestId("mock-update-toast")).not.toBeInTheDocument();
+  });
+
+  it("toggles between 1 view and 2 views via rail control and Ctrl+\\ shortcut in fullscreen mode (Issue #164)", () => {
+    const layout = createMockLayout({
+      isJoinedMode: true,
+      windowState: "fullscreen",
+      isDualView: false,
+    });
+
+    const { rerender } = render(<FullLayoutApp layout={layout} />);
+
+    expect(screen.getByTestId("mock-left-sidebar")).toHaveAttribute("data-dual-view", "false");
+
+    // Clicking the rail toggle switches to 2 views
+    fireEvent.click(screen.getByText("Toggle Dual View Rail"));
+    expect(layout.handleToggleJointDualView).toHaveBeenCalledWith(true);
+
+    // Pressing Ctrl+\ switches back to 1 view when isDualView is true
+    const dualLayout = createMockLayout({
+      isJoinedMode: true,
+      windowState: "fullscreen",
+      isDualView: true,
+    });
+    rerender(<FullLayoutApp layout={dualLayout} />);
+
+    fireEvent.keyDown(window, { key: "\\", ctrlKey: true });
+    expect(dualLayout.handleToggleJointDualView).toHaveBeenCalledWith(false);
   });
 });
